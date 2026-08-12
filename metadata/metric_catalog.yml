@@ -1,0 +1,461 @@
+version: 1
+scope: product_phase_1
+notes:
+  - Mỗi metric kế thừa owner, source_grain và default_time_dimension từ group chứa nó.
+  - count_distinct, average và ratio là non-additive; không cộng kết quả giữa các nhóm độc lập.
+  - Không có metric tổng chi phí y tế kết hợp nhiều fact trong giai đoạn 1.
+  - Mọi rate trả ratio trong khoảng 0..1 và được format percent ở Cube.
+
+metric_groups:
+  - owner: BasePatients
+    source: product.dim_benh_nhan
+    source_grain: one_row_per_patient
+    default_time_dimension: null
+    evidence: CONFIRMED
+    metrics:
+      - name: patient_count
+        display_name: Tổng số bệnh nhân
+        member: PatientPopulation.patientCount
+        aggregation: filtered_count
+        additivity: non_additive
+        definition: Số bệnh nhân thật, loại technical members có bn_sk không dương.
+        aliases: [số bệnh nhân, tổng bệnh nhân, population]
+      - name: deceased_patient_count
+        display_name: Số bệnh nhân có ghi nhận tử vong
+        member: PatientPopulation.deceasedPatientCount
+        aggregation: filtered_count
+        additivity: non_additive
+        definition: Bệnh nhân có ngày tử vong được ghi nhận trong dữ liệu Synthea.
+      - name: deceased_rate
+        display_name: Tỷ lệ bệnh nhân có ghi nhận tử vong
+        member: PatientPopulation.deceasedRate
+        aggregation: ratio
+        additivity: non_additive
+        definition: deceased_patient_count chia patient_count; trả ratio từ 0 đến 1.
+        numerator: deceased_patient_count
+        denominator: patient_count
+        zero_denominator: null
+        value_range: [0, 1]
+        business_warning: Không phải tỷ lệ tử vong quy thuộc cho bệnh viện.
+
+  - owner: BaseEncounters
+    source: product.fact_luot_kham
+    source_grain: one_row_per_encounter
+    default_time_dimension: BaseEncounters.encounterStartAt
+    evidence: CONFIRMED
+    metrics:
+      - name: encounter_count
+        display_name: Tổng số lượt khám
+        member: EncounterAnalytics.encounterCount
+        aggregation: sum_row_flag
+        additivity: additive
+        definition: Tổng encounter trong filter context.
+        aliases: [số lượt khám, số encounter, visit count]
+      - name: unique_encounter_patients
+        display_name: Số bệnh nhân được khám
+        member: EncounterAnalytics.uniqueEncounterPatients
+        aggregation: count_distinct_patient
+        additivity: non_additive
+        definition: Số bệnh nhân duy nhất có ít nhất một encounter.
+      - name: encounters_per_patient
+        display_name: Số lượt khám trung bình trên bệnh nhân
+        member: EncounterAnalytics.encountersPerPatient
+        aggregation: ratio
+        additivity: non_additive
+        definition: encounter_count chia unique_encounter_patients.
+        numerator: encounter_count
+        denominator: unique_encounter_patients
+        zero_denominator: null
+      - name: new_patient_count
+        display_name: Số bệnh nhân mới
+        member: EncounterAnalytics.newPatientCount
+        aggregation: filtered_count_distinct_patient
+        additivity: non_additive
+        definition: Bệnh nhân có encounter đầu tiên trong lịch sử đã nạp nằm trong filter context.
+        business_warning: Không phải ngày đăng ký bệnh nhân.
+      - name: returning_patient_count
+        display_name: Số bệnh nhân tái khám
+        member: EncounterAnalytics.returningPatientCount
+        aggregation: filtered_count_distinct_patient
+        additivity: non_additive
+        definition: Bệnh nhân có encounter không phải lượt đầu trong filter context.
+        business_warning: Không phải tái khám trong cửa sổ 30 ngày.
+      - name: inpatient_encounter_count
+        display_name: Số lượt khám nội trú
+        member: EncounterAnalytics.inpatientEncounterCount
+        aggregation: filtered_sum_row_flag
+        additivity: additive
+        definition: Encounter có loại khám được đánh dấu nội trú.
+      - name: outpatient_encounter_count
+        display_name: Số lượt khám ngoại trú
+        member: EncounterAnalytics.outpatientEncounterCount
+        aggregation: filtered_sum_row_flag
+        additivity: additive
+        definition: Encounter thuộc nhóm ngoại trú.
+      - name: emergency_encounter_count
+        display_name: Số lượt cấp cứu
+        member: EncounterAnalytics.emergencyEncounterCount
+        aggregation: filtered_sum_row_flag
+        additivity: additive
+        definition: Encounter có loại khám được đánh dấu cấp cứu.
+      - name: average_encounter_duration_minutes
+        display_name: Thời gian lượt khám trung bình
+        member: EncounterAnalytics.averageEncounterDurationMinutes
+        aggregation: average
+        additivity: non_additive
+        unit: minutes
+        definition: Số phút trung bình của encounter có start/end hợp lệ.
+      - name: average_length_of_stay_days
+        display_name: Thời gian nằm viện trung bình
+        member: EncounterAnalytics.averageLengthOfStayDays
+        aggregation: filtered_average
+        additivity: non_additive
+        unit: days
+        definition: Số ngày nằm viện trung bình của encounter nội trú.
+      - name: total_encounter_base_cost
+        display_name: Tổng chi phí cơ bản lượt khám
+        member: EncounterCostAnalytics.totalEncounterBaseCost
+        aggregation: sum
+        additivity: additive
+        unit: USD
+        definition: Tổng base cost ở encounter fact.
+      - name: total_encounter_claim_cost
+        display_name: Tổng chi phí claim của lượt khám
+        member: EncounterCostAnalytics.totalEncounterClaimCost
+        aggregation: sum
+        additivity: additive
+        unit: USD
+        definition: Tổng claim cost ở encounter fact.
+        business_warning: Không cộng với medication/procedure cost.
+      - name: total_encounter_payer_coverage
+        display_name: Tổng tiền bảo hiểm chi trả cho lượt khám
+        member: EncounterCostAnalytics.totalEncounterPayerCoverage
+        aggregation: sum
+        additivity: additive
+        unit: USD
+        definition: Tổng payer coverage ở encounter fact; zero là giá trị nguồn.
+      - name: total_encounter_out_of_pocket
+        display_name: Tổng tiền bệnh nhân tự trả cho lượt khám
+        member: EncounterCostAnalytics.totalEncounterOutOfPocket
+        aggregation: sum
+        additivity: additive
+        unit: USD
+        definition: Tổng claim cost trừ payer coverage đã materialize.
+      - name: average_encounter_claim_cost
+        display_name: Chi phí claim trung bình mỗi lượt khám
+        member: EncounterCostAnalytics.averageEncounterClaimCost
+        aggregation: average
+        additivity: non_additive
+        unit: USD
+        definition: Claim cost trung bình của encounter có giá trị.
+      - name: encounter_coverage_rate
+        display_name: Tỷ lệ bảo hiểm chi trả cho lượt khám
+        member: EncounterCostAnalytics.encounterCoverageRate
+        aggregation: ratio_of_sums
+        additivity: non_additive
+        unit: percent
+        definition: Tổng payer coverage chia tổng claim cost; trả ratio từ 0 đến 1.
+        numerator: total_encounter_payer_coverage
+        denominator: total_encounter_claim_cost
+        zero_denominator: null
+        value_range: [0, 1]
+      - name: encounter_claim_cost_per_patient
+        display_name: Chi phí claim lượt khám trung bình trên bệnh nhân
+        member: EncounterCostAnalytics.encounterClaimCostPerPatient
+        aggregation: ratio
+        additivity: non_additive
+        unit: USD
+        definition: Tổng encounter claim cost chia distinct encounter patients.
+        numerator: total_encounter_claim_cost
+        denominator: unique_encounter_patients
+        zero_denominator: null
+        business_warning: Không phải tổng chi phí y tế trung bình trên toàn population.
+
+  - owner: BaseConditionEvents
+    source: product.fact_chan_doan
+    source_grain: one_row_per_condition_event
+    default_time_dimension: BaseConditionEvents.conditionStartDate
+    evidence: CONFIRMED
+    metrics:
+      - name: diagnosis_event_count
+        display_name: Tổng số chẩn đoán
+        member: DiseaseAnalytics.diagnosisEventCount
+        aggregation: sum_row_flag
+        additivity: additive
+        definition: Tổng condition events gồm disease, finding và social-history.
+      - name: unique_diagnosed_patients
+        display_name: Số bệnh nhân có chẩn đoán
+        member: DiseaseAnalytics.uniqueDiagnosedPatients
+        aggregation: count_distinct_patient
+        additivity: non_additive
+        definition: Distinct bệnh nhân có condition event.
+      - name: disease_event_count
+        display_name: Tổng số sự kiện bệnh
+        member: DiseaseAnalytics.diseaseEventCount
+        aggregation: filtered_sum_row_flag
+        additivity: additive
+        definition: Condition events có la_benh_thuc_su bằng true.
+      - name: unique_disease_patients
+        display_name: Số bệnh nhân có bệnh
+        member: DiseaseAnalytics.uniqueDiseasePatients
+        aggregation: filtered_count_distinct_patient
+        additivity: non_additive
+        definition: Distinct bệnh nhân có disease event.
+        business_warning: Denominator không phải toàn population.
+      - name: active_disease_event_count
+        display_name: Số sự kiện bệnh đang hoạt động
+        member: DiseaseAnalytics.activeDiseaseEventCount
+        aggregation: filtered_sum_row_flag
+        additivity: additive_at_one_cutoff
+        definition: Disease events active tại ngày dữ liệu chốt.
+      - name: chronic_disease_event_count
+        display_name: Số sự kiện bệnh mãn tính
+        member: DiseaseAnalytics.chronicDiseaseEventCount
+        aggregation: filtered_sum_row_flag
+        additivity: additive_at_one_cutoff
+        definition: Disease events được product đánh dấu mãn tính.
+      - name: unique_chronic_disease_patients
+        display_name: Số bệnh nhân có bệnh mãn tính
+        member: DiseaseAnalytics.uniqueChronicDiseasePatients
+        aggregation: filtered_count_distinct_patient
+        additivity: non_additive
+        definition: Distinct bệnh nhân có chronic disease event.
+      - name: distinct_patient_disease_pairs
+        display_name: Số cặp bệnh nhân-bệnh duy nhất
+        member: DiseaseAnalytics.distinctPatientDiseasePairs
+        aggregation: count_distinct_composite
+        additivity: non_additive
+        definition: Distinct cặp bn_sk và chan_doan_sk cho disease events.
+      - name: average_diseases_per_disease_patient
+        display_name: Số bệnh trung bình trên bệnh nhân có bệnh
+        member: DiseaseAnalytics.averageDiseasesPerDiseasePatient
+        aggregation: ratio
+        additivity: non_additive
+        definition: Distinct patient-disease pairs chia distinct disease patients.
+        numerator: distinct_patient_disease_pairs
+        denominator: unique_disease_patients
+        zero_denominator: null
+      - name: diagnoses_per_linked_encounter
+        display_name: Số chẩn đoán trung bình trên lượt khám liên kết
+        member: DiseaseAnalytics.diagnosesPerLinkedEncounter
+        aggregation: ratio
+        additivity: non_additive
+        numerator: linked_diagnosis_event_count
+        denominator: linked_condition_encounter_count
+        zero_denominator: null
+        definition: Linked condition events chia distinct linked encounters.
+      - name: average_disease_duration_days
+        display_name: Thời gian bệnh trung bình tại ngày chốt
+        member: DiseaseAnalytics.averageDiseaseDurationDays
+        aggregation: filtered_average
+        additivity: non_additive
+        unit: days
+        definition: Duration trung bình của disease event tại cutoff.
+
+  - owner: BaseMedicationEvents
+    source: product.fact_ke_don_thuoc
+    source_grain: one_row_per_prescribed_medication_line
+    default_time_dimension: BaseMedicationEvents.medicationStartAt
+    evidence: CONFIRMED
+    metrics:
+      - name: medication_event_count
+        display_name: Số lần kê thuốc
+        member: MedicationAnalytics.medicationEventCount
+        aggregation: sum_row_flag
+        additivity: additive
+        definition: Tổng medication events; không phải prescription orders.
+      - name: unique_medication_patients
+        display_name: Số bệnh nhân được kê thuốc
+        member: MedicationAnalytics.uniqueMedicationPatients
+        aggregation: count_distinct_patient
+        additivity: non_additive
+        definition: Distinct bệnh nhân có medication event.
+      - name: medication_events_per_patient
+        display_name: Số lần kê thuốc trung bình trên bệnh nhân dùng thuốc
+        member: MedicationAnalytics.medicationEventsPerPatient
+        aggregation: ratio
+        additivity: non_additive
+        numerator: medication_event_count
+        denominator: unique_medication_patients
+        zero_denominator: null
+        definition: Medication events chia distinct medication patients.
+      - name: total_dispenses
+        display_name: Tổng số lần cấp thuốc
+        member: MedicationAnalytics.totalDispenses
+        aggregation: sum
+        additivity: additive
+        definition: Tổng DISPENSES của medication events.
+        business_warning: Không phải medication adherence.
+      - name: average_medication_duration_days
+        display_name: Thời gian sử dụng thuốc trung bình
+        member: MedicationAnalytics.averageMedicationDurationDays
+        aggregation: average
+        additivity: non_additive
+        unit: days
+        definition: Duration trung bình của medication event có end hợp lệ.
+      - name: active_medication_event_count
+        display_name: Số medication event đang sử dụng
+        member: MedicationAnalytics.activeMedicationEventCount
+        aggregation: filtered_sum_row_flag
+        additivity: additive_at_one_cutoff
+        definition: Medication events active tại ngày dữ liệu chốt.
+      - name: medication_events_per_linked_encounter
+        display_name: Số lần kê thuốc trung bình trên lượt khám liên kết
+        member: MedicationAnalytics.medicationEventsPerLinkedEncounter
+        aggregation: ratio
+        additivity: non_additive
+        numerator: linked_medication_event_count
+        denominator: linked_medication_encounter_count
+        zero_denominator: null
+        definition: Linked medication events chia distinct linked encounters.
+      - name: total_medication_base_cost
+        display_name: Tổng chi phí cơ bản thuốc
+        member: MedicationAnalytics.totalMedicationBaseCost
+        aggregation: sum
+        additivity: additive
+        unit: USD
+        definition: Tổng base cost của medication events.
+      - name: total_medication_cost
+        display_name: Tổng chi phí thuốc
+        member: MedicationAnalytics.totalMedicationCost
+        aggregation: sum
+        additivity: additive
+        unit: USD
+        definition: Tổng medication total cost.
+        business_warning: Không cộng với encounter/procedure costs.
+      - name: average_medication_cost
+        display_name: Chi phí thuốc trung bình mỗi lần kê
+        member: MedicationAnalytics.averageMedicationCost
+        aggregation: average
+        additivity: non_additive
+        unit: USD
+        definition: Total cost trung bình trên medication event.
+      - name: total_medication_payer_coverage
+        display_name: Tổng tiền bảo hiểm chi trả cho thuốc
+        member: MedicationAnalytics.totalMedicationPayerCoverage
+        aggregation: sum
+        additivity: additive
+        unit: USD
+        definition: Tổng payer coverage ở medication fact.
+
+  - owner: BaseObservationEvents
+    source: product.fact_quan_sat
+    source_grain: one_row_per_observation
+    default_time_dimension: BaseObservationEvents.measuredAt
+    evidence: CONFIRMED
+    metrics:
+      - name: observation_count
+        display_name: Tổng số observation
+        member: ObservationAnalytics.observationCount
+        aggregation: sum_row_flag
+        additivity: additive
+        definition: Tổng observation mọi category.
+      - name: laboratory_observation_count
+        display_name: Tổng số kết quả xét nghiệm
+        member: ObservationAnalytics.laboratoryObservationCount
+        aggregation: filtered_sum_row_flag
+        additivity: additive
+        definition: Observation events có category laboratory.
+      - name: unique_observed_patients
+        display_name: Số bệnh nhân có observation
+        member: ObservationAnalytics.uniqueObservedPatients
+        aggregation: count_distinct_patient
+        additivity: non_additive
+        definition: Distinct bệnh nhân có observation.
+      - name: observations_per_linked_encounter
+        display_name: Số observation trung bình trên lượt khám liên kết
+        member: ObservationAnalytics.observationsPerLinkedEncounter
+        aggregation: ratio
+        additivity: non_additive
+        numerator: linked_observation_count
+        denominator: linked_observation_encounter_count
+        zero_denominator: null
+        definition: Linked observations chia distinct linked encounters.
+      - name: laboratory_observations_per_linked_encounter
+        display_name: Số xét nghiệm trung bình trên lượt khám có xét nghiệm
+        member: ObservationAnalytics.labsPerLinkedEncounter
+        aggregation: ratio
+        additivity: non_additive
+        numerator: linked_laboratory_observation_count
+        denominator: linked_laboratory_encounter_count
+        zero_denominator: null
+        definition: Linked laboratory observations chia distinct encounters có lab.
+      - name: average_numeric_value
+        display_name: Giá trị số trung bình
+        member: ObservationAnalytics.averageNumericValue
+        aggregation: average
+        additivity: non_additive
+        definition: Trung bình gia_tri_so.
+        business_warning: Chỉ hợp lệ khi cùng observation code, unit và value type.
+      - name: minimum_numeric_value
+        display_name: Giá trị số nhỏ nhất
+        member: ObservationAnalytics.minimumNumericValue
+        aggregation: minimum
+        additivity: non_additive
+        definition: Giá trị số nhỏ nhất trong cùng code/unit/type.
+      - name: maximum_numeric_value
+        display_name: Giá trị số lớn nhất
+        member: ObservationAnalytics.maximumNumericValue
+        aggregation: maximum
+        additivity: non_additive
+        definition: Giá trị số lớn nhất trong cùng code/unit/type.
+
+  - owner: BaseProcedureEvents
+    source: product.fact_thu_thuat
+    source_grain: one_row_per_procedure_event
+    default_time_dimension: BaseProcedureEvents.procedureStartAt
+    evidence: CONFIRMED
+    metrics:
+      - name: procedure_event_count
+        display_name: Tổng số procedure
+        member: ProcedureAnalytics.procedureEventCount
+        aggregation: sum_row_flag
+        additivity: additive
+        definition: Tổng procedure events.
+        business_warning: Không mặc định là phẫu thuật hoặc treatment episode.
+      - name: unique_procedure_patients
+        display_name: Số bệnh nhân có procedure
+        member: ProcedureAnalytics.uniqueProcedurePatients
+        aggregation: count_distinct_patient
+        additivity: non_additive
+        definition: Distinct bệnh nhân có procedure event.
+      - name: procedures_per_patient
+        display_name: Số procedure trung bình trên bệnh nhân
+        member: ProcedureAnalytics.proceduresPerPatient
+        aggregation: ratio
+        additivity: non_additive
+        numerator: procedure_event_count
+        denominator: unique_procedure_patients
+        zero_denominator: null
+        definition: Procedure events chia distinct procedure patients.
+      - name: procedures_per_linked_encounter
+        display_name: Số procedure trung bình trên lượt khám liên kết
+        member: ProcedureAnalytics.proceduresPerLinkedEncounter
+        aggregation: ratio
+        additivity: non_additive
+        numerator: linked_procedure_event_count
+        denominator: linked_procedure_encounter_count
+        zero_denominator: null
+        definition: Linked procedure events chia distinct linked encounters.
+      - name: average_procedure_duration_minutes
+        display_name: Thời gian procedure trung bình
+        member: ProcedureAnalytics.averageProcedureDurationMinutes
+        aggregation: average
+        additivity: non_additive
+        unit: minutes
+        definition: Duration trung bình của procedure event hợp lệ.
+      - name: total_procedure_cost
+        display_name: Tổng chi phí procedure
+        member: ProcedureAnalytics.totalProcedureCost
+        aggregation: sum
+        additivity: additive
+        unit: USD
+        definition: Tổng base cost ở procedure fact.
+        business_warning: Không cộng với encounter/medication costs.
+      - name: average_procedure_cost
+        display_name: Chi phí procedure trung bình
+        member: ProcedureAnalytics.averageProcedureCost
+        aggregation: average
+        additivity: non_additive
+        unit: USD
+        definition: Base cost trung bình trên procedure event.

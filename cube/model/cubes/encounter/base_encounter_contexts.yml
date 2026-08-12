@@ -1,0 +1,13 @@
+cubes:
+  - name: BaseEncounterContexts
+    sql_table: product.fact_luot_kham
+    public: false
+    description: Role dimension của encounter dành cho clinical event; không sở hữu measure.
+    joins:
+      - {name: BaseOrganizations, relationship: many_to_one, sql: "{CUBE}.to_chuc_sk = {BaseOrganizations}.to_chuc_sk"}
+      - {name: BaseProviders, relationship: many_to_one, sql: "{CUBE}.nhan_vien_sk = {BaseProviders}.nhan_vien_sk"}
+      - {name: BaseEncounterTypes, relationship: many_to_one, sql: "{CUBE}.loai_kham_sk = {BaseEncounterTypes}.loai_kham_sk"}
+    dimensions:
+      - {name: encounterContextKey, sql: luot_kham_sk, type: number, primary_key: true, public: false, description: Khóa encounter context.}
+      - {name: encounterStartAt, title: Thời điểm bắt đầu lượt khám liên kết, sql: thoi_diem_bat_dau, type: time, description: Thời điểm bắt đầu encounter liên kết; chỉ cung cấp context và không sở hữu encounter measure.}
+      - {name: encounterEndAt, title: Thời điểm kết thúc lượt khám liên kết, sql: thoi_diem_ket_thuc, type: time, description: Thời điểm kết thúc encounter liên kết; chỉ cung cấp context và không sở hữu encounter measure.}

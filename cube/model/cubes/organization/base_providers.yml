@@ -1,0 +1,27 @@
+cubes:
+  - name: BaseProviders
+    sql_table: product.dim_nhan_vien
+    public: false
+    description: Nhân viên y tế/provider ở grain một dòng cho một provider Synthea.
+    dimensions:
+      - name: providerKey
+        sql: nhan_vien_sk
+        type: number
+        primary_key: true
+        public: false
+        description: Khóa provider.
+      - name: providerName
+        title: Tên provider
+        sql: ten_nhan_vien
+        type: string
+        description: Tên provider tổng hợp từ dữ liệu Synthea, dùng để phân tích encounter theo người cung cấp dịch vụ.
+      - name: providerGender
+        title: Giới tính provider
+        sql: gioi_tinh
+        type: string
+        description: Giới tính provider.
+      - name: sourceSpecialty
+        title: Chuyên khoa nguồn của provider
+        sql: chuyen_khoa_nguon
+        type: string
+        description: Chuyên khoa nguồn; không đồng nghĩa khoa/phòng ban.

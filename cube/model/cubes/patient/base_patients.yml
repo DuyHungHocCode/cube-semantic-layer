@@ -1,0 +1,75 @@
+cubes:
+  - name: BasePatients
+    sql_table: product.dim_benh_nhan
+    public: false
+    description: Bệnh nhân Synthea ở grain một dòng cho một bệnh nhân; các khóa 0 và -1 là technical members.
+    joins:
+      - name: BasePatientGeographies
+        relationship: many_to_one
+        sql: "{CUBE}.dia_ly_cu_tru_sk = {BasePatientGeographies}.dia_ly_sk"
+      - name: BaseDates
+        relationship: many_to_one
+        sql: "{CUBE}.ngay_sinh_sk = {BaseDates}.ngay_sk"
+    measures:
+      - name: patientCount
+        title: Số bệnh nhân
+        sql: "CASE WHEN {CUBE}.bn_sk > 0 THEN {CUBE}.bn_sk END"
+        type: count_distinct
+        format: number_0
+        description: Số bệnh nhân duy nhất trong population Synthea, loại các technical members có bn_sk không dương.
+        meta:
+          ai_context: Dùng measure này khi câu hỏi hỏi tổng population; không thay bằng số bệnh nhân có lượt khám.
+          common_questions:
+            - Có bao nhiêu bệnh nhân?
+      - name: deceasedPatientCount
+        title: Số bệnh nhân có ghi nhận tử vong
+        sql: "CASE WHEN {CUBE}.bn_sk > 0 AND {CUBE}.co_ghi_nhan_tu_vong THEN {CUBE}.bn_sk END"
+        type: count_distinct
+        format: number_0
+        description: Số bệnh nhân duy nhất có ngày tử vong được ghi nhận trong dataset; không phải số ca tử vong quy thuộc cơ sở.
+        meta:
+          ai_context: Chỉ diễn giải là bệnh nhân có ghi nhận tử vong trong dữ liệu Synthea.
+          common_questions:
+            - Có bao nhiêu bệnh nhân có ghi nhận tử vong?
+      - name: deceasedRate
+        title: Tỷ lệ bệnh nhân có ghi nhận tử vong
+        sql: "1.0 * {deceasedPatientCount} / NULLIF({patientCount}, 0)"
+        type: number
+        format: percent_2
+        description: Tỷ lệ từ 0 đến 1 giữa số bệnh nhân có ghi nhận tử vong và toàn bộ business patient trong population.
+        meta:
+          ai_context: Đây là tỷ lệ trên toàn population Synthea, không phải mortality rate của bệnh viện hay encounter cohort.
+          common_questions:
+            - Tỷ lệ bệnh nhân có ghi nhận tử vong là bao nhiêu?
+    dimensions:
+      - name: patientKey
+        sql: bn_sk
+        type: number
+        primary_key: true
+        public: false
+        description: Khóa surrogate của bệnh nhân.
+      - name: gender
+        title: Giới tính bệnh nhân
+        sql: gioi_tinh
+        type: string
+        description: Giới tính được ghi nhận cho bệnh nhân trong dữ liệu Synthea.
+      - name: raceSource
+        title: Chủng tộc nguồn
+        sql: chung_toc_nguon
+        type: string
+        description: Giá trị chủng tộc theo trường nguồn của hồ sơ bệnh nhân.
+      - name: ethnicity
+        title: Dân tộc
+        sql: dan_toc
+        type: string
+        description: Ethnicity được ghi nhận cho bệnh nhân.
+      - name: maritalStatus
+        title: Tình trạng hôn nhân
+        sql: tinh_trang_hon_nhan
+        type: string
+        description: Tình trạng hôn nhân được ghi nhận cho bệnh nhân.
+      - name: hasRecordedDeath
+        title: Có ghi nhận tử vong
+        sql: co_ghi_nhan_tu_vong
+        type: boolean
+        description: Cờ cho biết hồ sơ có ngày tử vong; không thể hiện nguyên nhân hoặc cơ sở quy thuộc.

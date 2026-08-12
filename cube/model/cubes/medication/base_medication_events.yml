@@ -1,0 +1,102 @@
+cubes:
+  - name: BaseMedicationEvents
+    sql_table: product.fact_ke_don_thuoc
+    public: false
+    description: Dòng thuốc được kê ở grain một medication event; source không có prescription header.
+    joins:
+      - {name: BasePatients, relationship: many_to_one, sql: "{CUBE}.bn_sk = {BasePatients}.bn_sk"}
+      - {name: BaseMedications, relationship: many_to_one, sql: "{CUBE}.thuoc_sk = {BaseMedications}.thuoc_sk"}
+      - {name: BasePayers, relationship: many_to_one, sql: "{CUBE}.bao_hiem_sk = {BasePayers}.bao_hiem_sk"}
+      - {name: BaseDiagnosisConcepts, relationship: many_to_one, sql: "{CUBE}.chan_doan_ly_do_sk = {BaseDiagnosisConcepts}.chan_doan_sk"}
+      - {name: BaseEncounterContexts, relationship: many_to_one, sql: "{CUBE}.luot_kham_sk = {BaseEncounterContexts}.luot_kham_sk"}
+    measures:
+      - {name: linkedMedicationEventCount, sql: "CASE WHEN {CUBE}.luot_kham_sk > 0 THEN {CUBE}.so_lan_ke ELSE 0 END", type: sum, public: false, description: Internal numerator là medication rows có encounter liên kết.}
+      - {name: linkedMedicationEncounterCount, sql: "CASE WHEN {CUBE}.luot_kham_sk > 0 THEN {CUBE}.luot_kham_sk END", type: count_distinct, public: false, description: Internal denominator là encounter duy nhất có medication row liên kết.}
+      - name: medicationEventCount
+        title: Số lần kê thuốc
+        sql: so_lan_ke
+        type: sum
+        format: number_0
+        description: Tổng medication rows được kê; mỗi row là một medication event, không phải prescription header.
+        meta: {ai_context: "Gọi là lần kê hoặc dòng thuốc được kê, không gọi là số đơn thuốc.", common_questions: ["Có bao nhiêu lần kê thuốc?"]}
+      - name: uniqueMedicationPatients
+        title: Số bệnh nhân được kê thuốc
+        sql: "CASE WHEN {CUBE}.bn_sk > 0 THEN {CUBE}.bn_sk END"
+        type: count_distinct
+        format: number_0
+        description: Số bệnh nhân duy nhất có ít nhất một medication row trong filter context.
+        meta: {ai_context: "Distinct patient dùng thuốc được kê, non-additive qua time buckets.", common_questions: ["Có bao nhiêu bệnh nhân được kê thuốc?"]}
+      - name: medicationEventsPerPatient
+        title: Số lần kê thuốc trên bệnh nhân
+        sql: "1.0 * {medicationEventCount} / NULLIF({uniqueMedicationPatients}, 0)"
+        type: number
+        format: number_2
+        description: Tổng medication rows chia số bệnh nhân duy nhất được kê thuốc trong cùng filter context.
+        meta: {ai_context: "Denominator là medication cohort, không phải toàn population.", common_questions: ["Mỗi bệnh nhân được kê trung bình bao nhiêu thuốc?"]}
+      - name: totalDispenses
+        title: Tổng số lần cấp thuốc
+        sql: "COALESCE({CUBE}.so_lan_cap, 0)"
+        type: sum
+        format: number_0
+        description: Tổng số lần cấp thuốc từ trường dispenses; NULL nguồn được product xử lý như 0.
+        meta: {ai_context: "Đây là số lần cấp, khác số medication rows được kê.", common_questions: ["Tổng số lần cấp thuốc là bao nhiêu?"]}
+      - name: averageMedicationDurationDays
+        title: Thời gian sử dụng thuốc trung bình
+        sql: so_ngay_su_dung
+        type: avg
+        format: number_2
+        description: Số ngày sử dụng trung bình của medication rows có duration xác định.
+        meta: {ai_context: "Duration dựa trên start/end hoặc cutoff upstream, không phải adherence.", common_questions: ["Thuốc được sử dụng trung bình bao nhiêu ngày?"]}
+      - name: activeMedicationEventCount
+        title: Số lần kê thuốc đang sử dụng tại ngày chốt
+        sql: "CASE WHEN {CUBE}.la_dang_su_dung_tai_ngay_chot THEN {CUBE}.so_lan_ke ELSE 0 END"
+        type: sum
+        format: number_0
+        description: Số medication rows còn active tại ngày dữ liệu chốt.
+        meta: {ai_context: Active chỉ đúng tại dataCutoffDate của product., common_questions: ["Có bao nhiêu thuốc đang được sử dụng tại ngày chốt?"]}
+      - name: medicationEventsPerLinkedEncounter
+        title: Số lần kê thuốc trên lượt khám liên kết
+        sql: "1.0 * {linkedMedicationEventCount} / NULLIF({linkedMedicationEncounterCount}, 0)"
+        type: number
+        format: number_2
+        description: Medication rows có encounter liên kết chia số encounter duy nhất có medication row.
+        meta: {ai_context: Loại rows có luot_kham_sk bằng 0 khỏi numerator và denominator., common_questions: ["Mỗi lượt khám liên kết có trung bình bao nhiêu lần kê thuốc?"]}
+      - name: totalMedicationBaseCost
+        title: Tổng chi phí cơ bản thuốc
+        sql: chi_phi_co_ban
+        type: sum
+        format: currency_2
+        description: Tổng base cost bằng USD ở medication-event grain.
+        meta: {ai_context: Không cộng với encounter hoặc procedure cost để tạo tổng chi phí y tế., common_questions: ["Tổng chi phí cơ bản thuốc là bao nhiêu?"]}
+      - name: totalMedicationCost
+        title: Tổng chi phí thuốc
+        sql: tong_chi_phi
+        type: sum
+        format: currency_2
+        description: Tổng medication cost bằng USD ở medication-event grain.
+        meta: {ai_context: "Dùng cho chi phí medication rows, không phải encounter claim cost.", common_questions: ["Tổng chi phí thuốc là bao nhiêu?"]}
+      - name: averageMedicationCost
+        title: Chi phí thuốc trung bình mỗi lần kê
+        sql: tong_chi_phi
+        type: avg
+        format: currency_2
+        description: Medication cost trung bình bằng USD trên một medication row có giá trị.
+        meta: {ai_context: "Average per medication row, không phải per prescription header hoặc per patient.", common_questions: ["Chi phí thuốc trung bình mỗi lần kê là bao nhiêu?"]}
+      - name: totalMedicationPayerCoverage
+        title: Tổng tiền bảo hiểm chi trả cho thuốc
+        sql: tien_bh_chi_tra
+        type: sum
+        format: currency_2
+        description: Tổng payer coverage bằng USD ở medication-event grain.
+        meta: {ai_context: "Chỉ là coverage của medication fact, không cộng chéo với encounter coverage.", common_questions: ["Bảo hiểm chi trả bao nhiêu cho thuốc?"]}
+    dimensions:
+      - {name: medicationEventKey, sql: ke_don_sk, type: number, primary_key: true, public: false, description: Khóa surrogate của medication event.}
+      - {name: medicationStartAt, title: Thời điểm bắt đầu thuốc, sql: thoi_diem_bat_dau, type: time, description: Thời điểm bắt đầu medication row và default time cho medication trend.}
+      - {name: medicationEndAt, title: Thời điểm kết thúc thuốc, sql: thoi_diem_ket_thuc, type: time, description: Thời điểm kết thúc medication row nếu source ghi nhận.}
+      - {name: dataCutoffDate, title: Ngày dữ liệu chốt, sql: "CASE WHEN {CUBE}.ngay_du_lieu_chot_sk > 0 THEN TO_DATE({CUBE}.ngay_du_lieu_chot_sk::text, 'YYYYMMDD') END", type: time, description: Ngày chốt dùng xác định medication còn active; không phải medication event date.}
+      - {name: ageAtPrescription, title: Tuổi khi kê thuốc, sql: tuoi_khi_ke, type: number, description: Tuổi bệnh nhân tại thời điểm medication row bắt đầu.}
+      - {name: ageGroupAtPrescription, title: Nhóm tuổi khi kê thuốc, sql: nhom_tuoi_khi_ke, type: string, description: Nhóm tuổi bệnh nhân tại thời điểm medication row bắt đầu.}
+      - {name: isActiveAtCutoff, title: Đang sử dụng tại ngày chốt, sql: la_dang_su_dung_tai_ngay_chot, type: boolean, description: Medication row còn active tại data cutoff.}
+    segments:
+      - {name: activeMedications, title: Thuốc đang sử dụng tại ngày chốt, sql: "{CUBE}.la_dang_su_dung_tai_ngay_chot", description: Chỉ giữ medication rows active tại data cutoff.}
+      - {name: linkedEncounterMedications, title: Thuốc có lượt khám liên kết, sql: "{CUBE}.luot_kham_sk > 0", description: Chỉ giữ medication rows có encounter surrogate key hợp lệ.}

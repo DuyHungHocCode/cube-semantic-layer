@@ -1,0 +1,52 @@
+cubes:
+  - name: BaseDiagnosisConcepts
+    sql_table: product.dim_chan_doan
+    public: false
+    description: Concept chẩn đoán và lý do lâm sàng theo code system và domain.
+    dimensions:
+      - name: diagnosisConceptKey
+        sql: chan_doan_sk
+        type: number
+        primary_key: true
+        public: false
+        description: Khóa concept chẩn đoán.
+      - name: codeSystem
+        title: Hệ thống mã chẩn đoán
+        sql: he_thong_ma
+        type: string
+        description: Hệ thống mã.
+      - name: diagnosisCode
+        title: Mã chẩn đoán hoặc lý do
+        sql: ma_chan_doan
+        type: string
+        description: Mã chẩn đoán/lý do.
+      - name: conceptDomain
+        title: Miền sử dụng concept
+        sql: ma_mien
+        type: string
+        description: Domain sử dụng concept.
+      - name: diagnosisName
+        title: Tên chẩn đoán hoặc lý do
+        sql: ten_chan_doan
+        type: string
+        description: Tên chẩn đoán/lý do.
+      - name: semanticClass
+        title: Lớp ngữ nghĩa
+        sql: lop_ngu_nghia
+        type: string
+        description: Lớp ngữ nghĩa.
+      - name: normalizedDiseaseGroup
+        title: Nhóm bệnh chuẩn hóa
+        sql: nhom_benh_chuan_hoa
+        type: string
+        description: Nhóm bệnh chuẩn hóa.
+      - name: classificationSource
+        title: Nguồn phân loại
+        sql: nguon_phan_loai
+        type: string
+        description: Nguồn phân loại.
+      - name: classificationConfidence
+        title: Độ tin cậy phân loại
+        sql: do_tin_cay_phan_loai
+        type: number
+        description: Độ tin cậy phân loại.

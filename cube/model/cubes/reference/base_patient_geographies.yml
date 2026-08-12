@@ -1,0 +1,37 @@
+cubes:
+  - name: BasePatientGeographies
+    sql_table: product.dim_dia_ly
+    public: false
+    description: Role địa lý nơi cư trú của bệnh nhân.
+    dimensions:
+      - name: geographyKey
+        sql: dia_ly_sk
+        type: number
+        primary_key: true
+        public: false
+        description: Khóa địa lý.
+      - name: state
+        title: Bang cư trú
+        sql: bang
+        type: string
+        description: Bang cư trú.
+      - name: county
+        title: Quận hoặc hạt cư trú
+        sql: quan_huyen
+        type: string
+        description: Quận/hạt cư trú.
+      - name: city
+        title: Thành phố cư trú
+        sql: thanh_pho
+        type: string
+        description: Thành phố cư trú.
+      - name: postalCode
+        title: Mã bưu điện cư trú
+        sql: ma_buu_dien
+        type: string
+        description: Mã bưu điện cư trú.
+      - name: geographyCompleteness
+        title: Mức đầy đủ địa lý cư trú
+        sql: muc_day_du_dia_ly
+        type: string
+        description: Mức đầy đủ địa lý.

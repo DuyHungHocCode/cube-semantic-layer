@@ -1,0 +1,34 @@
+views:
+  - name: EncounterAnalytics
+    description: Phân tích lượt khám, bệnh nhân được phục vụ, loại khám, thời gian và thời lượng.
+    meta:
+      ai_context: >
+        Dùng encounterCount cho số lượt khám và uniqueEncounterPatients cho số bệnh nhân được khám.
+        encounterStartAt là time dimension mặc định. newPatientCount là lần khám đầu trong lịch sử
+        đã nạp; returningPatientCount không phải tái khám trong cửa sổ 30 ngày.
+    cubes:
+      - join_path: BaseEncounters
+        includes: [encounterCount, uniqueEncounterPatients, encountersPerPatient, newPatientCount, returningPatientCount, inpatientEncounterCount, outpatientEncounterCount, emergencyEncounterCount, averageEncounterDurationMinutes, averageLengthOfStayDays, encounterStartAt, encounterEndAt, ageAtEncounter, ageGroupAtEncounter, encounterSequence, isFirstEncounter, inpatientEncounters, outpatientEncounters, emergencyEncounters, firstEncounters, returningEncounters]
+      - join_path: BaseEncounters.BasePatients
+        includes:
+          - {name: gender, alias: patientGender, title: Giới tính bệnh nhân, description: Giới tính bệnh nhân.}
+          - {name: raceSource, alias: patientRaceSource, title: Chủng tộc nguồn, description: Chủng tộc nguồn của bệnh nhân.}
+          - {name: ethnicity, alias: patientEthnicity, title: Dân tộc, description: Dân tộc bệnh nhân.}
+          - {name: maritalStatus, alias: patientMaritalStatus, title: Tình trạng hôn nhân, description: Tình trạng hôn nhân bệnh nhân.}
+      - join_path: BaseEncounters.BasePatients.BasePatientGeographies
+        includes:
+          - {name: state, alias: patientResidentialState, title: Bang cư trú, description: Bang cư trú của bệnh nhân.}
+          - {name: county, alias: patientResidentialCounty, title: Quận/hạt cư trú, description: Quận/hạt cư trú của bệnh nhân.}
+          - {name: city, alias: patientResidentialCity, title: Thành phố cư trú, description: Thành phố cư trú của bệnh nhân.}
+      - join_path: BaseEncounters.BaseOrganizations
+        includes: [organizationName, facilityType]
+      - join_path: BaseEncounters.BaseOrganizations.BaseOrganizationGeographies
+        includes:
+          - {name: state, alias: organizationState, title: Bang của cơ sở, description: Bang của cơ sở.}
+          - {name: city, alias: organizationCity, title: Thành phố của cơ sở, description: Thành phố của cơ sở.}
+      - join_path: BaseEncounters.BaseProviders
+        includes: [providerName, providerGender, sourceSpecialty]
+      - join_path: BaseEncounters.BasePayers
+        includes: [payerName, payerType]
+      - join_path: BaseEncounters.BaseEncounterTypes
+        includes: [encounterClass, encounterTypeName, inpatientOutpatientGroup, isInpatient, isEmergency]

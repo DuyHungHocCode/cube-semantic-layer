@@ -1,0 +1,156 @@
+public_views:
+  PatientPopulation:
+    member_count: 14
+    member_contract_sha256: f454de0189684216068ff74f25625af9e09e349fea43f80fb5583dfc0bd769f7
+    required_measures:
+      - patientCount
+      - deceasedPatientCount
+      - deceasedRate
+    required_dimensions:
+      - gender
+      - residentialState
+      - residentialCity
+      - birthDate
+
+  EncounterAnalytics:
+    member_count: 42
+    member_contract_sha256: d3d7a86647badb56be8fcb5f61821babf5ce5b73e2ef4a35bf4e2fb07761df01
+    required_measures:
+      - encounterCount
+      - uniqueEncounterPatients
+      - newPatientCount
+      - returningPatientCount
+      - averageLengthOfStayDays
+    required_dimensions:
+      - encounterStartAt
+      - encounterClass
+      - organizationName
+      - patientGender
+      - sourceSpecialty
+      - providerName
+
+  DiseaseAnalytics:
+    member_count: 45
+    member_contract_sha256: 6e27b542e3b22db8f44a3d05f6eeeb12d3fd3bc00e7bcc65b00eb464e35274cc
+    required_measures:
+      - diagnosisEventCount
+      - diseaseEventCount
+      - uniqueDiseasePatients
+      - uniqueChronicDiseasePatients
+      - averageDiseasesPerDiseasePatient
+    required_dimensions:
+      - conditionStartDate
+      - diagnosisCode
+      - diagnosisName
+      - semanticClass
+      - patientGender
+      - providerName
+
+  MedicationAnalytics:
+    member_count: 43
+    member_contract_sha256: 58ffe7a51372efaa4dac8beb2129bff11c9df201715575ae328cefe24a5bff45
+    required_measures:
+      - medicationEventCount
+      - uniqueMedicationPatients
+      - totalDispenses
+      - totalMedicationCost
+    required_dimensions:
+      - medicationStartAt
+      - medicationCode
+      - medicationName
+      - reasonDiagnosisName
+      - ageGroupAtPrescription
+      - providerName
+
+  ObservationAnalytics:
+    member_count: 35
+    member_contract_sha256: 54313a63d5c3f3b2b38007c83e092c3d4c87580d74bdad97b809acac17e27c39
+    required_measures:
+      - observationCount
+      - laboratoryObservationCount
+      - uniqueObservedPatients
+      - averageNumericValue
+    required_dimensions:
+      - measuredAt
+      - observationCode
+      - observationName
+      - category
+      - unit
+      - providerName
+
+  ProcedureAnalytics:
+    member_count: 33
+    member_contract_sha256: 0e556c9caf951c031687e13f05d7e292c5ab9550ae4032ad72ecb4a748c6a1ed
+    required_measures:
+      - procedureEventCount
+      - uniqueProcedurePatients
+      - totalProcedureCost
+      - averageProcedureDurationMinutes
+    required_dimensions:
+      - procedureStartAt
+      - procedureCode
+      - procedureName
+      - reasonDiagnosisName
+      - encounterClass
+      - providerName
+
+  HospitalPerformance:
+    member_count: 27
+    member_contract_sha256: 3523d63597fce6d1e1cd3fb22058b6f955a0ae28b294fd4cbdc84a097ca64287
+    required_measures:
+      - encounterCount
+      - uniqueEncounterPatients
+      - averageLengthOfStayDays
+      - totalEncounterClaimCost
+    required_dimensions:
+      - organizationName
+      - organizationState
+      - encounterClass
+      - encounterStartAt
+      - providerName
+
+  EncounterCostAnalytics:
+    member_count: 27
+    member_contract_sha256: 17e7ae8990bd3147a63c68d078dcc79775e318669e20eafce69689b10efa7f0d
+    required_measures:
+      - totalEncounterClaimCost
+      - totalEncounterPayerCoverage
+      - totalEncounterOutOfPocket
+      - encounterCoverageRate
+      - encounterClaimCostPerPatient
+    required_dimensions:
+      - encounterStartAt
+      - organizationName
+      - payerName
+      - encounterClass
+      - providerName
+
+forbidden_public_members:
+  - abnormalRate
+  - readmissionRate
+  - treatmentSuccessRate
+  - bedOccupancyRate
+  - totalHealthcareCost
+  - departmentName
+  - patientId
+  - patientName
+
+internal_cubes:
+  - BaseDates
+  - BasePatientGeographies
+  - BaseOrganizationGeographies
+  - BaseOrganizations
+  - BaseProviders
+  - BasePayers
+  - BaseEncounterTypes
+  - BaseDiagnosisConcepts
+  - BaseMedications
+  - BaseObservationTypes
+  - BaseProcedureTypes
+  - BasePatients
+  - BaseEncounters
+  - BaseEncounterContexts
+  - BaseConditionEvents
+  - BaseMedicationEvents
+  - BaseObservationEvents
+  - BaseProcedureEvents

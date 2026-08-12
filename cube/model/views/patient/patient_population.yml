@@ -1,0 +1,21 @@
+views:
+  - name: PatientPopulation
+    description: Population bệnh nhân và nhân khẩu học trong dữ liệu Synthea.
+    meta:
+      ai_context: >
+        Dùng view này cho toàn bộ population và phân bố nhân khẩu học. Khi hỏi số bệnh nhân,
+        dùng patientCount; không thay bằng số bệnh nhân có encounter. birthDate là ngày sinh,
+        không phải time dimension hoạt động khám chữa bệnh.
+    cubes:
+      - join_path: BasePatients
+        includes: [patientCount, deceasedPatientCount, deceasedRate, gender, raceSource, ethnicity, maritalStatus, hasRecordedDeath]
+      - join_path: BasePatients.BasePatientGeographies
+        includes:
+          - {name: state, alias: residentialState, title: Bang cư trú, description: Bang nơi bệnh nhân cư trú.}
+          - {name: county, alias: residentialCounty, title: Quận/hạt cư trú, description: Quận/hạt nơi bệnh nhân cư trú.}
+          - {name: city, alias: residentialCity, title: Thành phố cư trú, description: Thành phố nơi bệnh nhân cư trú.}
+          - {name: postalCode, alias: residentialPostalCode, title: Mã bưu điện cư trú, description: Mã bưu điện nơi bệnh nhân cư trú.}
+          - {name: geographyCompleteness, alias: residentialGeographyCompleteness, title: Mức đầy đủ địa lý cư trú, description: Mức đầy đủ địa lý cư trú.}
+      - join_path: BasePatients.BaseDates
+        includes:
+          - {name: fullDate, alias: birthDate, title: Ngày sinh, description: Ngày sinh của bệnh nhân.}

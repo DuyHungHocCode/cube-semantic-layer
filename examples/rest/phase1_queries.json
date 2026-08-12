@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "api_path": "/cubejs-api/v1/load",
+  "queries": [
+    {
+      "id": "population_by_gender_state",
+      "question": "Population theo giới tính và bang cư trú?",
+      "query": {
+        "measures": ["PatientPopulation.patientCount"],
+        "dimensions": ["PatientPopulation.gender", "PatientPopulation.residentialState"]
+      }
+    },
+    {
+      "id": "encounters_patients_by_month",
+      "question": "Lượt khám và bệnh nhân được khám theo tháng?",
+      "query": {
+        "measures": ["EncounterAnalytics.encounterCount", "EncounterAnalytics.uniqueEncounterPatients"],
+        "timeDimensions": [{"dimension": "EncounterAnalytics.encounterStartAt", "granularity": "month"}]
+      },
+      "note": "uniqueEncounterPatients là non-additive giữa các tháng."
+    },
+    {
+      "id": "new_returning_patients",
+      "question": "Bệnh nhân mới và tái khám theo năm?",
+      "query": {
+        "measures": ["EncounterAnalytics.newPatientCount", "EncounterAnalytics.returningPatientCount"],
+        "timeDimensions": [{"dimension": "EncounterAnalytics.encounterStartAt", "granularity": "year"}]
+      },
+      "note": "Tái khám không áp dụng cửa sổ 30 ngày."
+    },
+    {
+      "id": "coverage_by_payer_type",
+      "question": "Tỷ lệ bảo hiểm chi trả theo payer và loại khám?",
+      "query": {
+        "measures": ["EncounterCostAnalytics.encounterCoverageRate"],
+        "dimensions": ["EncounterCostAnalytics.payerName", "EncounterCostAnalytics.encounterTypeName"]
+      },
+      "note": "Measure trả ratio 0..1."
+    },
+    {
+      "id": "top_diseases",
+      "question": "Mười bệnh phổ biến nhất theo số bệnh nhân?",
+      "query": {
+        "measures": ["DiseaseAnalytics.uniqueDiseasePatients"],
+        "dimensions": ["DiseaseAnalytics.diagnosisName"],
+        "order": {"DiseaseAnalytics.uniqueDiseasePatients": "desc"},
+        "limit": 10
+      }
+    },
+    {
+      "id": "active_chronic_diseases",
+      "question": "Bệnh active và chronic tại ngày chốt?",
+      "query": {
+        "measures": ["DiseaseAnalytics.activeDiseaseEventCount", "DiseaseAnalytics.chronicDiseaseEventCount"],
+        "dimensions": ["DiseaseAnalytics.dataCutoffDate", "DiseaseAnalytics.normalizedDiseaseGroup"]
+      }
+    },
+    {
+      "id": "medication_cost_dispenses",
+      "question": "Chi phí và số lần cấp theo thuốc?",
+      "query": {
+        "measures": ["MedicationAnalytics.totalMedicationCost", "MedicationAnalytics.totalDispenses"],
+        "dimensions": ["MedicationAnalytics.medicationCode", "MedicationAnalytics.medicationName"]
+      }
+    },
+    {
+      "id": "laboratory_by_code_unit",
+      "question": "Số kết quả xét nghiệm theo code và unit?",
+      "query": {
+        "measures": ["ObservationAnalytics.laboratoryObservationCount"],
+        "dimensions": ["ObservationAnalytics.observationCode", "ObservationAnalytics.observationName", "ObservationAnalytics.unit"]
+      }
+    },
+    {
+      "id": "numeric_observation_trend",
+      "question": "Xu hướng giá trị trung bình của một chỉ số?",
+      "query": {
+        "measures": ["ObservationAnalytics.averageNumericValue"],
+        "dimensions": ["ObservationAnalytics.unit", "ObservationAnalytics.valueType"],
+        "timeDimensions": [{"dimension": "ObservationAnalytics.measuredAt", "granularity": "month"}],
+        "filters": [{"member": "ObservationAnalytics.observationCode", "operator": "equals", "values": ["REPLACE_WITH_CODE"]}]
+      },
+      "note": "Thay code và xác nhận unit tương thích trước khi diễn giải."
+    },
+    {
+      "id": "procedure_cost_by_provider",
+      "question": "Chi phí procedure theo cơ sở và provider?",
+      "query": {
+        "measures": ["ProcedureAnalytics.totalProcedureCost"],
+        "dimensions": ["ProcedureAnalytics.organizationName", "ProcedureAnalytics.providerName"]
+      }
+    },
+    {
+      "id": "hospital_volume_los",
+      "question": "Lượt khám và thời gian nằm viện theo cơ sở?",
+      "query": {
+        "measures": ["HospitalPerformance.encounterCount", "HospitalPerformance.averageLengthOfStayDays"],
+        "dimensions": ["HospitalPerformance.organizationName", "HospitalPerformance.encounterTypeName"]
+      }
+    },
+    {
+      "id": "unsupported_total_healthcare_cost",
+      "question": "Tổng chi phí y tế là bao nhiêu?",
+      "supported": false,
+      "reason": "Encounter, medication và procedure costs có thể overlap nên không cộng trực tiếp."
+    }
+  ]
+}

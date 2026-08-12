@@ -1,0 +1,32 @@
+cubes:
+  - name: BaseObservationTypes
+    sql_table: product.dim_quan_sat
+    public: false
+    description: Danh mục loại observation, thường dùng mã LOINC.
+    dimensions:
+      - name: observationTypeKey
+        sql: quan_sat_sk
+        type: number
+        primary_key: true
+        public: false
+        description: Khóa loại observation.
+      - name: codeSystem
+        title: Hệ thống mã observation
+        sql: he_thong_ma
+        type: string
+        description: Hệ thống mã observation.
+      - name: observationCode
+        title: Mã observation
+        sql: ma_quan_sat
+        type: string
+        description: Mã observation.
+      - name: observationName
+        title: Tên observation
+        sql: ten_quan_sat
+        type: string
+        description: Tên observation.
+      - name: normalizedObservationGroup
+        title: Nhóm observation chuẩn hóa
+        sql: nhom_quan_sat_chuan
+        type: string
+        description: Nhóm observation chuẩn hóa.

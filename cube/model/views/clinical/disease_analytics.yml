@@ -1,0 +1,32 @@
+views:
+  - name: DiseaseAnalytics
+    description: Phân tích condition, bệnh thực sự, bệnh mãn tính và xu hướng theo thời gian.
+    meta:
+      ai_context: >
+        Khi hỏi bệnh dùng disease-filtered metrics; khi hỏi chẩn đoán hoặc condition dùng
+        diagnosisEventCount. conditionStartDate là time dimension mặc định. Active và chronic chỉ
+        có nghĩa tại dataCutoffDate của product.
+    cubes:
+      - join_path: BaseConditionEvents
+        includes: [diagnosisEventCount, uniqueDiagnosedPatients, diseaseEventCount, uniqueDiseasePatients, activeDiseaseEventCount, chronicDiseaseEventCount, uniqueChronicDiseasePatients, distinctPatientDiseasePairs, averageDiseasesPerDiseasePatient, diagnosesPerLinkedEncounter, averageDiseaseDurationDays, conditionStartDate, conditionEndDate, dataCutoffDate, ageAtDiagnosis, ageGroupAtDiagnosis, isActiveAtCutoff, isDisease, isChronic, chronicDeterminationSource, diseases, activeDiseases, chronicDiseases, linkedEncounterConditions]
+      - join_path: BaseConditionEvents.BaseDiagnosisConcepts
+        includes: [codeSystem, diagnosisCode, conceptDomain, diagnosisName, semanticClass, normalizedDiseaseGroup, classificationSource, classificationConfidence]
+      - join_path: BaseConditionEvents.BasePatients
+        includes:
+          - {name: gender, alias: patientGender, title: Giới tính bệnh nhân, description: Giới tính bệnh nhân.}
+          - {name: raceSource, alias: patientRaceSource, title: Chủng tộc nguồn, description: Chủng tộc nguồn của bệnh nhân.}
+          - {name: ethnicity, alias: patientEthnicity, title: Dân tộc, description: Dân tộc bệnh nhân.}
+      - join_path: BaseConditionEvents.BasePatients.BasePatientGeographies
+        includes:
+          - {name: state, alias: patientResidentialState, title: Bang cư trú, description: Bang cư trú của bệnh nhân.}
+          - {name: county, alias: patientResidentialCounty, title: Quận/hạt cư trú, description: Quận/hạt cư trú của bệnh nhân.}
+          - {name: city, alias: patientResidentialCity, title: Thành phố cư trú, description: Thành phố cư trú của bệnh nhân.}
+      - join_path: BaseConditionEvents.BaseEncounterContexts
+        includes:
+          - {name: encounterStartAt, alias: linkedEncounterStartAt, title: Lượt khám liên kết bắt đầu, description: Thời điểm bắt đầu lượt khám liên kết.}
+      - join_path: BaseConditionEvents.BaseEncounterContexts.BaseOrganizations
+        includes: [organizationName]
+      - join_path: BaseConditionEvents.BaseEncounterContexts.BaseProviders
+        includes: [providerName, sourceSpecialty]
+      - join_path: BaseConditionEvents.BaseEncounterContexts.BaseEncounterTypes
+        includes: [encounterClass, encounterTypeName, inpatientOutpatientGroup]

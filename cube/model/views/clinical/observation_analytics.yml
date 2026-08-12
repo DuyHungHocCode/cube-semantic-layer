@@ -1,0 +1,28 @@
+views:
+  - name: ObservationAnalytics
+    description: Phân tích observation, xét nghiệm, vital signs, survey và giá trị số.
+    meta:
+      ai_context: >
+        Dùng laboratoryObservationCount cho xét nghiệm và observationCount cho mọi category.
+        measuredAt là time dimension mặc định. Numeric avg/min/max chỉ hợp lệ khi chọn cùng
+        observationCode, unit và valueType tương thích.
+    cubes:
+      - join_path: BaseObservationEvents
+        includes: [observationCount, laboratoryObservationCount, uniqueObservedPatients, observationsPerLinkedEncounter, {name: laboratoryObservationsPerLinkedEncounter, alias: labsPerLinkedEncounter, title: Số xét nghiệm trên lượt khám có xét nghiệm, description: Laboratory observations có encounter liên kết chia số encounter duy nhất có laboratory observation.}, averageNumericValue, minimumNumericValue, maximumNumericValue, measuredAt, category, valueType, unit, textValue, ageAtMeasurement, ageGroupAtMeasurement, laboratoryObservations, vitalSignObservations, surveyObservations, linkedEncounterObservations, numericObservations]
+      - join_path: BaseObservationEvents.BaseObservationTypes
+        includes: [codeSystem, observationCode, observationName, normalizedObservationGroup]
+      - join_path: BaseObservationEvents.BasePatients
+        includes:
+          - {name: gender, alias: patientGender, title: Giới tính bệnh nhân, description: Giới tính bệnh nhân.}
+          - {name: raceSource, alias: patientRaceSource, title: Chủng tộc nguồn, description: Chủng tộc nguồn của bệnh nhân.}
+          - {name: ethnicity, alias: patientEthnicity, title: Dân tộc, description: Dân tộc bệnh nhân.}
+      - join_path: BaseObservationEvents.BasePatients.BasePatientGeographies
+        includes:
+          - {name: state, alias: patientResidentialState, title: Bang cư trú, description: Bang cư trú của bệnh nhân.}
+          - {name: city, alias: patientResidentialCity, title: Thành phố cư trú, description: Thành phố cư trú của bệnh nhân.}
+      - join_path: BaseObservationEvents.BaseEncounterContexts.BaseOrganizations
+        includes: [organizationName]
+      - join_path: BaseObservationEvents.BaseEncounterContexts.BaseProviders
+        includes: [providerName, sourceSpecialty]
+      - join_path: BaseObservationEvents.BaseEncounterContexts.BaseEncounterTypes
+        includes: [encounterClass, encounterTypeName, inpatientOutpatientGroup]

@@ -1,0 +1,85 @@
+cubes:
+  - name: BaseObservationEvents
+    sql_table: product.fact_quan_sat
+    public: false
+    description: Observation event ở grain một kết quả hoặc chỉ số tại một thời điểm.
+    joins:
+      - {name: BasePatients, relationship: many_to_one, sql: "{CUBE}.bn_sk = {BasePatients}.bn_sk"}
+      - {name: BaseObservationTypes, relationship: many_to_one, sql: "{CUBE}.quan_sat_sk = {BaseObservationTypes}.quan_sat_sk"}
+      - {name: BaseEncounterContexts, relationship: many_to_one, sql: "{CUBE}.luot_kham_sk = {BaseEncounterContexts}.luot_kham_sk"}
+    measures:
+      - {name: linkedObservationCount, sql: "CASE WHEN {CUBE}.luot_kham_sk > 0 THEN {CUBE}.so_quan_sat ELSE 0 END", type: sum, public: false, description: Internal numerator là observations có encounter liên kết.}
+      - {name: linkedObservationEncounterCount, sql: "CASE WHEN {CUBE}.luot_kham_sk > 0 THEN {CUBE}.luot_kham_sk END", type: count_distinct, public: false, description: Internal denominator là encounter duy nhất có observation liên kết.}
+      - {name: linkedLaboratoryObservationCount, sql: "CASE WHEN {CUBE}.luot_kham_sk > 0 AND {CUBE}.ma_nhom_quan_sat = 'laboratory' THEN {CUBE}.so_quan_sat ELSE 0 END", type: sum, public: false, description: Internal numerator là laboratory observations có encounter liên kết.}
+      - {name: linkedLaboratoryEncounterCount, sql: "CASE WHEN {CUBE}.luot_kham_sk > 0 AND {CUBE}.ma_nhom_quan_sat = 'laboratory' THEN {CUBE}.luot_kham_sk END", type: count_distinct, public: false, description: Internal denominator là encounter duy nhất có laboratory observation.}
+      - name: observationCount
+        title: Số observation
+        sql: so_quan_sat
+        type: sum
+        format: number_0
+        description: Tổng observation events thuộc mọi category trong filter context.
+        meta: {ai_context: Dùng cho tất cả observations; khi hỏi xét nghiệm dùng laboratoryObservationCount., common_questions: ["Có bao nhiêu observation?"]}
+      - name: laboratoryObservationCount
+        title: Số kết quả xét nghiệm
+        sql: "CASE WHEN {CUBE}.ma_nhom_quan_sat = 'laboratory' THEN {CUBE}.so_quan_sat ELSE 0 END"
+        type: sum
+        format: number_0
+        description: Tổng observation events có category laboratory.
+        meta: {ai_context: "Dùng khi người dùng hỏi xét nghiệm hoặc laboratory results, không dùng total observations.", common_questions: ["Có bao nhiêu kết quả xét nghiệm?"]}
+      - name: uniqueObservedPatients
+        title: Số bệnh nhân có observation
+        sql: "CASE WHEN {CUBE}.bn_sk > 0 THEN {CUBE}.bn_sk END"
+        type: count_distinct
+        format: number_0
+        description: Số bệnh nhân duy nhất có ít nhất một observation event trong filter context.
+        meta: {ai_context: Distinct patient có observation; non-additive qua time buckets., common_questions: ["Có bao nhiêu bệnh nhân có observation?"]}
+      - name: observationsPerLinkedEncounter
+        title: Số observation trên lượt khám liên kết
+        sql: "1.0 * {linkedObservationCount} / NULLIF({linkedObservationEncounterCount}, 0)"
+        type: number
+        format: number_2
+        description: Observations có encounter liên kết chia số encounter duy nhất có observation.
+        meta: {ai_context: Loại observations có luot_kham_sk bằng 0 khỏi cả numerator và denominator., common_questions: ["Mỗi lượt khám liên kết có trung bình bao nhiêu observation?"]}
+      - name: laboratoryObservationsPerLinkedEncounter
+        title: Số xét nghiệm trên lượt khám có xét nghiệm
+        sql: "1.0 * {linkedLaboratoryObservationCount} / NULLIF({linkedLaboratoryEncounterCount}, 0)"
+        type: number
+        format: number_2
+        description: Laboratory observations có encounter liên kết chia số encounter duy nhất có ít nhất một laboratory observation.
+        meta: {ai_context: Denominator chỉ gồm encounter có laboratory observation., common_questions: ["Mỗi lượt khám có xét nghiệm có trung bình bao nhiêu kết quả?"]}
+      - name: averageNumericValue
+        title: Giá trị số trung bình
+        sql: gia_tri_so
+        type: avg
+        format: number_2
+        description: Giá trị số trung bình; chỉ có nghĩa khi filter hoặc group theo cùng observation code, unit và value type.
+        meta: {ai_context: Luôn chọn một observation code và unit tương thích trước khi diễn giải average., common_questions: ["Giá trị trung bình của chỉ số này là bao nhiêu?"]}
+      - name: minimumNumericValue
+        title: Giá trị số nhỏ nhất
+        sql: gia_tri_so
+        type: min
+        format: number_2
+        description: Giá trị số nhỏ nhất; chỉ so sánh trong cùng observation code và unit tương thích.
+        meta: {ai_context: Không so sánh min giữa các chỉ số hoặc đơn vị khác nhau., common_questions: ["Giá trị nhỏ nhất của chỉ số này là bao nhiêu?"]}
+      - name: maximumNumericValue
+        title: Giá trị số lớn nhất
+        sql: gia_tri_so
+        type: max
+        format: number_2
+        description: Giá trị số lớn nhất; chỉ so sánh trong cùng observation code và unit tương thích.
+        meta: {ai_context: Không so sánh max giữa các chỉ số hoặc đơn vị khác nhau., common_questions: ["Giá trị lớn nhất của chỉ số này là bao nhiêu?"]}
+    dimensions:
+      - {name: observationEventKey, sql: quan_sat_event_sk, type: number, primary_key: true, public: false, description: Khóa surrogate của observation event.}
+      - {name: measuredAt, title: Thời điểm đo, sql: thoi_diem_do, type: time, description: Thời điểm observation được đo và default time cho observation trend.}
+      - {name: category, title: Nhóm observation, sql: ma_nhom_quan_sat, type: string, description: "Category nguồn như laboratory, vital-signs hoặc survey."}
+      - {name: valueType, title: Kiểu giá trị, sql: ma_kieu_gia_tri, type: string, description: Kiểu lưu trữ numeric hoặc text của observation value.}
+      - {name: unit, title: Đơn vị đo, sql: ma_don_vi, type: string, description: Đơn vị của numeric value; bắt buộc dùng để diễn giải aggregate.}
+      - {name: textValue, title: Giá trị text, sql: gia_tri_chu, type: string, description: Giá trị dạng text của observation khi không phải numeric.}
+      - {name: ageAtMeasurement, title: Tuổi khi đo, sql: tuoi_khi_do, type: number, description: Tuổi bệnh nhân tại thời điểm observation được đo.}
+      - {name: ageGroupAtMeasurement, title: Nhóm tuổi khi đo, sql: nhom_tuoi_khi_do, type: string, description: Nhóm tuổi bệnh nhân tại thời điểm observation được đo.}
+    segments:
+      - {name: laboratoryObservations, title: Observation xét nghiệm, sql: "{CUBE}.ma_nhom_quan_sat = 'laboratory'", description: Chỉ giữ observation events thuộc category laboratory.}
+      - {name: vitalSignObservations, title: Observation dấu hiệu sinh tồn, sql: "{CUBE}.ma_nhom_quan_sat IN ('vital-signs', 'vital-sign')", description: Chỉ giữ observation events thuộc category vital-sign hoặc vital-signs.}
+      - {name: surveyObservations, title: Observation khảo sát, sql: "{CUBE}.ma_nhom_quan_sat = 'survey'", description: Chỉ giữ observation events thuộc category survey.}
+      - {name: linkedEncounterObservations, title: Observation có lượt khám liên kết, sql: "{CUBE}.luot_kham_sk > 0", description: Chỉ giữ observations có encounter surrogate key hợp lệ.}
+      - {name: numericObservations, title: Observation có giá trị số, sql: "{CUBE}.gia_tri_so IS NOT NULL", description: Chỉ giữ observations parse được numeric value.}

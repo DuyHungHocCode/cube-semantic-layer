@@ -1,0 +1,37 @@
+cubes:
+  - name: BaseDates
+    sql_table: product.dim_ngay
+    public: false
+    description: Dimension ngày chuẩn dùng cho các vai trò ngày trong product.
+    dimensions:
+      - name: dateKey
+        sql: ngay_sk
+        type: number
+        primary_key: true
+        public: false
+        description: Khóa ngày YYYYMMDD.
+      - name: fullDate
+        title: Ngày đầy đủ
+        sql: ngay_day_du
+        type: time
+        description: Ngày dương lịch đầy đủ.
+      - name: year
+        title: Năm
+        sql: nam
+        type: number
+        description: Năm dương lịch.
+      - name: quarter
+        title: Quý
+        sql: quy
+        type: number
+        description: Quý trong năm.
+      - name: month
+        title: Tháng
+        sql: thang
+        type: number
+        description: Tháng trong năm.
+      - name: monthName
+        title: Tên tháng
+        sql: ten_thang
+        type: string
+        description: Tên tháng.

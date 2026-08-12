@@ -1,0 +1,72 @@
+cubes:
+  - name: BaseProcedureEvents
+    sql_table: product.fact_thu_thuat
+    public: false
+    description: Procedure event ở grain một procedure nguồn; procedure không mặc định là phẫu thuật.
+    joins:
+      - {name: BasePatients, relationship: many_to_one, sql: "{CUBE}.bn_sk = {BasePatients}.bn_sk"}
+      - {name: BaseProcedureTypes, relationship: many_to_one, sql: "{CUBE}.thu_thuat_sk = {BaseProcedureTypes}.thu_thuat_sk"}
+      - {name: BaseDiagnosisConcepts, relationship: many_to_one, sql: "{CUBE}.chan_doan_ly_do_sk = {BaseDiagnosisConcepts}.chan_doan_sk"}
+      - {name: BaseEncounterContexts, relationship: many_to_one, sql: "{CUBE}.luot_kham_sk = {BaseEncounterContexts}.luot_kham_sk"}
+    measures:
+      - {name: linkedProcedureEventCount, sql: "CASE WHEN {CUBE}.luot_kham_sk > 0 THEN {CUBE}.so_thu_thuat ELSE 0 END", type: sum, public: false, description: Internal numerator là procedure events có encounter liên kết.}
+      - {name: linkedProcedureEncounterCount, sql: "CASE WHEN {CUBE}.luot_kham_sk > 0 THEN {CUBE}.luot_kham_sk END", type: count_distinct, public: false, description: Internal denominator là encounter duy nhất có procedure liên kết.}
+      - name: procedureEventCount
+        title: Số procedure
+        sql: so_thu_thuat
+        type: sum
+        format: number_0
+        description: Tổng procedure events trong filter context; không mặc định mọi procedure là phẫu thuật.
+        meta: {ai_context: "Dùng cho số procedure, không tự đổi nghĩa thành số ca phẫu thuật.", common_questions: ["Có bao nhiêu procedure?"]}
+      - name: uniqueProcedurePatients
+        title: Số bệnh nhân có procedure
+        sql: "CASE WHEN {CUBE}.bn_sk > 0 THEN {CUBE}.bn_sk END"
+        type: count_distinct
+        format: number_0
+        description: Số bệnh nhân duy nhất có ít nhất một procedure event trong filter context.
+        meta: {ai_context: Distinct patient có procedure; non-additive qua time buckets., common_questions: ["Có bao nhiêu bệnh nhân có procedure?"]}
+      - name: proceduresPerPatient
+        title: Số procedure trên bệnh nhân
+        sql: "1.0 * {procedureEventCount} / NULLIF({uniqueProcedurePatients}, 0)"
+        type: number
+        format: number_2
+        description: Tổng procedure events chia số bệnh nhân duy nhất có procedure trong cùng filter context.
+        meta: {ai_context: "Denominator là procedure cohort, không phải toàn population.", common_questions: ["Mỗi bệnh nhân có trung bình bao nhiêu procedure?"]}
+      - name: proceduresPerLinkedEncounter
+        title: Số procedure trên lượt khám liên kết
+        sql: "1.0 * {linkedProcedureEventCount} / NULLIF({linkedProcedureEncounterCount}, 0)"
+        type: number
+        format: number_2
+        description: Procedure events có encounter liên kết chia số encounter duy nhất có procedure.
+        meta: {ai_context: Loại procedures có luot_kham_sk bằng 0 khỏi numerator và denominator., common_questions: ["Mỗi lượt khám liên kết có trung bình bao nhiêu procedure?"]}
+      - name: averageProcedureDurationMinutes
+        title: Thời gian procedure trung bình
+        sql: thoi_gian_thuc_hien_phut
+        type: avg
+        format: number_2
+        description: Thời gian thực hiện trung bình, tính bằng phút, của procedure events có duration hợp lệ.
+        meta: {ai_context: Trả về phút và không đo treatment outcome., common_questions: ["Một procedure kéo dài trung bình bao nhiêu phút?"]}
+      - name: totalProcedureCost
+        title: Tổng chi phí procedure
+        sql: chi_phi_co_ban
+        type: sum
+        format: currency_2
+        description: Tổng base cost bằng USD ở procedure-event grain; không cộng với encounter hoặc medication cost.
+        meta: {ai_context: "Chỉ là procedure cost, không phải tổng chi phí y tế.", common_questions: ["Tổng chi phí procedure là bao nhiêu?"]}
+      - name: averageProcedureCost
+        title: Chi phí procedure trung bình
+        sql: chi_phi_co_ban
+        type: avg
+        format: currency_2
+        description: Base cost trung bình bằng USD trên một procedure event có giá trị.
+        meta: {ai_context: "Average per procedure event, không phải per patient hoặc encounter.", common_questions: ["Chi phí procedure trung bình là bao nhiêu?"]}
+    dimensions:
+      - {name: procedureEventKey, sql: thu_thuat_event_sk, type: number, primary_key: true, public: false, description: Khóa surrogate của procedure event.}
+      - {name: procedureStartAt, title: Thời điểm bắt đầu procedure, sql: thoi_diem_bat_dau, type: time, description: Thời điểm bắt đầu procedure và default time cho procedure trend.}
+      - {name: procedureEndAt, title: Thời điểm kết thúc procedure, sql: thoi_diem_ket_thuc, type: time, description: Thời điểm kết thúc procedure nếu source ghi nhận.}
+      - {name: ageAtProcedure, title: Tuổi khi thực hiện procedure, sql: tuoi_tai_su_kien, type: number, description: Tuổi bệnh nhân tại thời điểm procedure bắt đầu.}
+      - {name: ageGroupAtProcedure, title: Nhóm tuổi khi thực hiện procedure, sql: nhom_tuoi_tai_su_kien, type: string, description: Nhóm tuổi bệnh nhân tại thời điểm procedure bắt đầu.}
+    segments:
+      - {name: linkedEncounterProcedures, title: Procedure có lượt khám liên kết, sql: "{CUBE}.luot_kham_sk > 0", description: Chỉ giữ procedure events có encounter surrogate key hợp lệ.}
+      - {name: inpatientProcedures, title: Procedure liên kết nội trú, sql: "{CUBE}.luot_kham_sk IN (SELECT lk.luot_kham_sk FROM product.fact_luot_kham lk JOIN product.dim_loai_kham l ON l.loai_kham_sk = lk.loai_kham_sk WHERE l.la_noi_tru)", description: Chỉ giữ procedures liên kết với encounter nội trú.}
+      - {name: outpatientProcedures, title: Procedure liên kết ngoại trú, sql: "{CUBE}.luot_kham_sk IN (SELECT lk.luot_kham_sk FROM product.fact_luot_kham lk JOIN product.dim_loai_kham l ON l.loai_kham_sk = lk.loai_kham_sk WHERE l.nhom_noi_ngoai_tru = 'ngoại trú')", description: Chỉ giữ procedures liên kết với encounter thuộc nhóm ngoại trú.}

@@ -1,0 +1,137 @@
+version: 1
+scope: product_phase_1
+dimension_groups:
+  - domain: patient
+    evidence: CONFIRMED
+    dimensions:
+      - {member: PatientPopulation.gender, display_name: Giới tính, type: string, definition: Giới tính bệnh nhân được ghi nhận.}
+      - {member: PatientPopulation.raceSource, display_name: Chủng tộc nguồn, type: string, definition: Giá trị chủng tộc từ Synthea.}
+      - {member: PatientPopulation.ethnicity, display_name: Dân tộc, type: string, definition: Ethnicity được ghi nhận.}
+      - {member: PatientPopulation.maritalStatus, display_name: Tình trạng hôn nhân, type: string, definition: Tình trạng hôn nhân được ghi nhận.}
+      - {member: PatientPopulation.hasRecordedDeath, display_name: Có ghi nhận tử vong, type: boolean, definition: Có ngày tử vong trong dataset.}
+      - {member: PatientPopulation.birthDate, display_name: Ngày sinh, type: time, definition: Ngày sinh của bệnh nhân.}
+      - {member: PatientPopulation.residentialState, display_name: Bang cư trú, type: string, definition: Bang nơi bệnh nhân cư trú.}
+      - {member: PatientPopulation.residentialCounty, display_name: Quận/hạt cư trú, type: string, definition: Quận hoặc hạt nơi bệnh nhân cư trú.}
+      - {member: PatientPopulation.residentialCity, display_name: Thành phố cư trú, type: string, definition: Thành phố nơi bệnh nhân cư trú.}
+      - {member: PatientPopulation.residentialPostalCode, display_name: Mã bưu điện cư trú, type: string, definition: ZIP nơi bệnh nhân cư trú.}
+      - {member: PatientPopulation.residentialGeographyCompleteness, display_name: Mức đầy đủ địa lý cư trú, type: string, definition: Mức độ đầy đủ của tổ hợp địa lý cư trú đã chuẩn hóa.}
+
+  - domain: encounter
+    evidence: CONFIRMED
+    dimensions:
+      - {member: EncounterAnalytics.encounterStartAt, display_name: Thời điểm bắt đầu lượt khám, type: time, definition: Time dimension mặc định cho encounter volume.}
+      - {member: EncounterAnalytics.encounterEndAt, display_name: Thời điểm kết thúc lượt khám, type: time, definition: Thời điểm kết thúc encounter.}
+      - {member: EncounterAnalytics.ageAtEncounter, display_name: Tuổi tại lượt khám, type: number, definition: Tuổi bệnh nhân khi encounter bắt đầu.}
+      - {member: EncounterAnalytics.ageGroupAtEncounter, display_name: Nhóm tuổi tại lượt khám, type: string, definition: Nhóm tuổi tại encounter.}
+      - {member: EncounterAnalytics.encounterSequence, display_name: Thứ tự lượt khám, type: number, definition: Thứ tự encounter của bệnh nhân trong lịch sử đã nạp.}
+      - {member: EncounterAnalytics.isFirstEncounter, display_name: Là lượt khám đầu tiên, type: boolean, definition: Encounter đầu tiên của bệnh nhân trong lịch sử đã nạp.}
+      - {member: EncounterAnalytics.encounterClass, display_name: Mã loại khám, type: string, definition: Encounter class từ Synthea.}
+      - {member: EncounterAnalytics.encounterTypeName, display_name: Tên loại khám, type: string, definition: Tên tiếng Việt của encounter class.}
+      - {member: EncounterAnalytics.inpatientOutpatientGroup, display_name: Nhóm nội/ngoại trú, type: string, definition: Phân nhóm encounter nghiệp vụ.}
+      - {member: EncounterAnalytics.isInpatient, display_name: Là nội trú, type: boolean, definition: Cờ nội trú từ danh mục loại khám.}
+      - {member: EncounterAnalytics.isEmergency, display_name: Là cấp cứu, type: boolean, definition: Cờ cấp cứu từ danh mục loại khám.}
+      - {member: EncounterAnalytics.organizationName, display_name: Cơ sở y tế, type: string, definition: Tổ chức gắn trực tiếp với encounter.}
+      - {member: EncounterAnalytics.facilityType, display_name: Loại cơ sở y tế, type: string, definition: Loại cơ sở của organization gắn trực tiếp với encounter.}
+      - {member: EncounterAnalytics.organizationState, display_name: Bang của cơ sở, type: string, definition: Bang của organization gắn trực tiếp với encounter.}
+      - {member: EncounterAnalytics.organizationCity, display_name: Thành phố của cơ sở, type: string, definition: Thành phố của organization gắn trực tiếp với encounter.}
+      - {member: HospitalPerformance.organizationPostalCode, display_name: Mã bưu điện của cơ sở, type: string, definition: ZIP của organization dùng trong hospital performance.}
+      - {member: EncounterAnalytics.sourceSpecialty, display_name: Chuyên khoa provider nguồn, type: string, definition: Specialty nguồn; không đồng nghĩa khoa.}
+      - {member: EncounterAnalytics.providerName, display_name: Tên provider, type: string, definition: Tên provider Synthea gắn trực tiếp với encounter.}
+      - {member: EncounterAnalytics.providerGender, display_name: Giới tính provider, type: string, definition: Giới tính của provider gắn với encounter.}
+      - {member: EncounterAnalytics.payerName, display_name: Đơn vị bảo hiểm, type: string, definition: Payer gắn với encounter.}
+      - {member: EncounterAnalytics.payerType, display_name: Loại bảo hiểm, type: string, definition: Loại của payer gắn với encounter.}
+      - {member: EncounterAnalytics.inpatientEncounters, display_name: Lượt khám nội trú, type: segment, definition: Segment chỉ giữ encounter nội trú theo danh mục product.}
+      - {member: EncounterAnalytics.outpatientEncounters, display_name: Lượt khám ngoại trú, type: segment, definition: Segment chỉ giữ encounter thuộc nhóm ngoại trú.}
+      - {member: EncounterAnalytics.emergencyEncounters, display_name: Lượt khám cấp cứu, type: segment, definition: Segment chỉ giữ encounter cấp cứu.}
+      - {member: EncounterAnalytics.firstEncounters, display_name: Lượt khám đầu tiên, type: segment, definition: Segment chỉ giữ encounter đầu trong lịch sử đã nạp.}
+      - {member: EncounterAnalytics.returningEncounters, display_name: Lượt tái khám, type: segment, definition: Segment chỉ giữ encounter không phải lượt đầu; không áp dụng cửa sổ 30 ngày.}
+
+  - domain: disease
+    evidence: CONFIRMED
+    dimensions:
+      - {member: DiseaseAnalytics.conditionStartDate, display_name: Ngày bắt đầu chẩn đoán, type: time, definition: Default time cho condition trend.}
+      - {member: DiseaseAnalytics.conditionEndDate, display_name: Ngày kết thúc chẩn đoán, type: time, definition: Ngày kết thúc condition nếu có.}
+      - {member: DiseaseAnalytics.dataCutoffDate, display_name: Ngày dữ liệu chốt, type: time, definition: Cutoff dùng cho active/chronic duration.}
+      - {member: DiseaseAnalytics.ageGroupAtDiagnosis, display_name: Nhóm tuổi khi chẩn đoán, type: string, definition: Nhóm tuổi tại condition start.}
+      - {member: DiseaseAnalytics.ageAtDiagnosis, display_name: Tuổi khi chẩn đoán, type: number, definition: Tuổi bệnh nhân tại condition start.}
+      - {member: DiseaseAnalytics.isActiveAtCutoff, display_name: Đang hoạt động tại ngày chốt, type: boolean, definition: Condition còn active tại data cutoff.}
+      - {member: DiseaseAnalytics.chronicDeterminationSource, display_name: Nguồn xác định mãn tính, type: string, definition: Provenance của rule xác định chronic.}
+      - {member: DiseaseAnalytics.diagnosisCode, display_name: Mã chẩn đoán, type: string, definition: Mã concept trong code system.}
+      - {member: DiseaseAnalytics.diagnosisName, display_name: Tên chẩn đoán, type: string, definition: Tên concept chẩn đoán.}
+      - {member: DiseaseAnalytics.conceptDomain, display_name: Miền concept, type: string, definition: Domain sử dụng diagnosis/reason concept.}
+      - {member: DiseaseAnalytics.semanticClass, display_name: Lớp ngữ nghĩa, type: string, definition: Disorder/finding/social-history classification.}
+      - {member: DiseaseAnalytics.normalizedDiseaseGroup, display_name: Nhóm bệnh chuẩn hóa, type: string, definition: Nhóm bệnh nếu đã enrichment.}
+      - {member: DiseaseAnalytics.classificationSource, display_name: Nguồn phân loại, type: string, definition: Nguồn dùng phân loại disease concept.}
+      - {member: DiseaseAnalytics.classificationConfidence, display_name: Độ tin cậy phân loại, type: number, definition: Độ tin cậy của classification upstream.}
+      - {member: DiseaseAnalytics.isDisease, display_name: Là bệnh thực sự, type: boolean, definition: Cờ phân biệt disease với finding khác.}
+      - {member: DiseaseAnalytics.isChronic, display_name: Là bệnh mãn tính, type: boolean, definition: Cờ chronic tại cutoff.}
+      - {member: DiseaseAnalytics.providerName, display_name: Provider của lượt khám liên kết, type: string, definition: Provider từ encounter context nếu condition có encounter liên kết.}
+      - {member: DiseaseAnalytics.linkedEncounterStartAt, display_name: Thời điểm lượt khám liên kết bắt đầu, type: time, definition: Start time của encounter liên kết; không phải condition start date.}
+      - {member: DiseaseAnalytics.diseases, display_name: Bệnh thực sự, type: segment, definition: Segment chỉ giữ condition được phân loại là disease.}
+      - {member: DiseaseAnalytics.activeDiseases, display_name: Bệnh đang hoạt động, type: segment, definition: Segment chỉ giữ disease active tại data cutoff.}
+      - {member: DiseaseAnalytics.chronicDiseases, display_name: Bệnh mãn tính, type: segment, definition: Segment chỉ giữ disease được đánh dấu chronic.}
+      - {member: DiseaseAnalytics.linkedEncounterConditions, display_name: Chẩn đoán có lượt khám liên kết, type: segment, definition: Segment chỉ giữ condition có encounter surrogate key hợp lệ.}
+
+  - domain: medication
+    evidence: CONFIRMED
+    dimensions:
+      - {member: MedicationAnalytics.medicationStartAt, display_name: Thời điểm bắt đầu thuốc, type: time, definition: Default time cho medication event.}
+      - {member: MedicationAnalytics.medicationEndAt, display_name: Thời điểm kết thúc thuốc, type: time, definition: End time nếu được ghi nhận.}
+      - {member: MedicationAnalytics.ageGroupAtPrescription, display_name: Nhóm tuổi khi kê thuốc, type: string, definition: Nhóm tuổi tại medication start.}
+      - {member: MedicationAnalytics.ageAtPrescription, display_name: Tuổi khi kê thuốc, type: number, definition: Tuổi bệnh nhân tại medication start.}
+      - {member: MedicationAnalytics.dataCutoffDate, display_name: Ngày dữ liệu chốt của thuốc, type: time, definition: Cutoff dùng xác định medication còn active; không phải event date.}
+      - {member: MedicationAnalytics.isActiveAtCutoff, display_name: Thuốc active tại ngày chốt, type: boolean, definition: Medication row còn active tại data cutoff.}
+      - {member: MedicationAnalytics.codeSystem, display_name: Hệ thống mã thuốc, type: string, definition: Code system của medication concept, thường là RxNorm.}
+      - {member: MedicationAnalytics.medicationCode, display_name: Mã thuốc, type: string, definition: Mã thuốc nguồn.}
+      - {member: MedicationAnalytics.medicationName, display_name: Tên thuốc, type: string, definition: Tên medication concept.}
+      - {member: MedicationAnalytics.medicationGroup, display_name: Nhóm thuốc, type: string, definition: Nhóm thuốc nếu đã enrichment.}
+      - {member: MedicationAnalytics.activeIngredient, display_name: Hoạt chất, type: string, definition: Hoạt chất nếu đã enrichment.}
+      - {member: MedicationAnalytics.strength, display_name: Hàm lượng, type: string, definition: Hàm lượng nếu parse/enrichment có dữ liệu.}
+      - {member: MedicationAnalytics.dosageForm, display_name: Dạng bào chế, type: string, definition: Dạng bào chế nếu đã enrichment.}
+      - {member: MedicationAnalytics.genericBrandType, display_name: Loại generic hoặc brand, type: string, definition: Phân loại generic/brand nếu có mapping.}
+      - {member: MedicationAnalytics.reasonDiagnosisName, display_name: Lý do kê thuốc, type: string, definition: Reason concept ghi trên medication row.}
+      - {member: MedicationAnalytics.payerName, display_name: Đơn vị bảo hiểm thuốc, type: string, definition: Payer gắn với medication event.}
+      - {member: MedicationAnalytics.providerName, display_name: Provider của lượt khám liên kết, type: string, definition: Provider từ encounter context nếu medication row có encounter liên kết.}
+      - {member: MedicationAnalytics.activeMedications, display_name: Thuốc đang sử dụng, type: segment, definition: Segment chỉ giữ medication rows active tại data cutoff.}
+      - {member: MedicationAnalytics.linkedEncounterMedications, display_name: Thuốc có lượt khám liên kết, type: segment, definition: Segment chỉ giữ medication rows có encounter surrogate key hợp lệ.}
+
+  - domain: observation
+    evidence: CONFIRMED
+    dimensions:
+      - {member: ObservationAnalytics.measuredAt, display_name: Thời điểm đo, type: time, definition: Default time của observation.}
+      - {member: ObservationAnalytics.category, display_name: Nhóm observation, type: string, definition: Laboratory/vital-signs/survey hoặc category khác.}
+      - {member: ObservationAnalytics.valueType, display_name: Kiểu giá trị, type: string, definition: Numeric hoặc text theo nguồn.}
+      - {member: ObservationAnalytics.unit, display_name: Đơn vị đo, type: string, definition: Đơn vị bắt buộc dùng khi tổng hợp numeric values.}
+      - {member: ObservationAnalytics.observationCode, display_name: Mã observation, type: string, definition: Thường là mã LOINC.}
+      - {member: ObservationAnalytics.observationName, display_name: Tên observation, type: string, definition: Tên loại chỉ số/kết quả.}
+      - {member: ObservationAnalytics.ageGroupAtMeasurement, display_name: Nhóm tuổi khi đo, type: string, definition: Nhóm tuổi tại thời điểm đo.}
+      - {member: ObservationAnalytics.ageAtMeasurement, display_name: Tuổi khi đo, type: number, definition: Tuổi bệnh nhân tại thời điểm observation được đo.}
+      - {member: ObservationAnalytics.textValue, display_name: Giá trị text, type: string, definition: Giá trị observation dạng text.}
+      - {member: ObservationAnalytics.codeSystem, display_name: Hệ thống mã observation, type: string, definition: Code system của observation concept, thường là LOINC.}
+      - {member: ObservationAnalytics.normalizedObservationGroup, display_name: Nhóm observation chuẩn hóa, type: string, definition: Nhóm observation nếu đã enrichment.}
+      - {member: ObservationAnalytics.providerName, display_name: Provider của lượt khám liên kết, type: string, definition: Provider từ encounter context nếu observation có encounter liên kết.}
+      - {member: ObservationAnalytics.laboratoryObservations, display_name: Observation xét nghiệm, type: segment, definition: Segment chỉ giữ category laboratory.}
+      - {member: ObservationAnalytics.vitalSignObservations, display_name: Observation dấu hiệu sinh tồn, type: segment, definition: Segment chỉ giữ category vital-sign hoặc vital-signs.}
+      - {member: ObservationAnalytics.surveyObservations, display_name: Observation khảo sát, type: segment, definition: Segment chỉ giữ category survey.}
+      - {member: ObservationAnalytics.linkedEncounterObservations, display_name: Observation có lượt khám liên kết, type: segment, definition: Segment chỉ giữ observation có encounter surrogate key hợp lệ.}
+      - {member: ObservationAnalytics.numericObservations, display_name: Observation có giá trị số, type: segment, definition: Segment chỉ giữ observation parse được numeric value.}
+
+  - domain: procedure
+    evidence: CONFIRMED
+    dimensions:
+      - {member: ProcedureAnalytics.procedureStartAt, display_name: Thời điểm bắt đầu procedure, type: time, definition: Default time của procedure.}
+      - {member: ProcedureAnalytics.procedureEndAt, display_name: Thời điểm kết thúc procedure, type: time, definition: End time nếu được ghi nhận.}
+      - {member: ProcedureAnalytics.ageGroupAtProcedure, display_name: Nhóm tuổi khi procedure, type: string, definition: Nhóm tuổi tại procedure start.}
+      - {member: ProcedureAnalytics.ageAtProcedure, display_name: Tuổi khi procedure, type: number, definition: Tuổi bệnh nhân tại procedure start.}
+      - {member: ProcedureAnalytics.codeSystem, display_name: Hệ thống mã procedure, type: string, definition: Code system của procedure concept.}
+      - {member: ProcedureAnalytics.procedureCode, display_name: Mã procedure, type: string, definition: Mã procedure nguồn.}
+      - {member: ProcedureAnalytics.procedureName, display_name: Tên procedure, type: string, definition: Tên procedure; không mặc định là phẫu thuật.}
+      - {member: ProcedureAnalytics.procedureGroup, display_name: Nhóm procedure, type: string, definition: Nhóm nếu đã enrichment.}
+      - {member: ProcedureAnalytics.procedureClass, display_name: Phân loại procedure, type: string, definition: Phân loại procedure nếu đã enrichment.}
+      - {member: ProcedureAnalytics.reasonDiagnosisName, display_name: Lý do procedure, type: string, definition: Reason concept ghi trên procedure row.}
+      - {member: ProcedureAnalytics.reasonCodeSystem, display_name: Hệ thống mã lý do procedure, type: string, definition: Code system của reason concept ghi trên procedure row.}
+      - {member: ProcedureAnalytics.encounterClass, display_name: Loại khám liên kết, type: string, definition: Encounter class của linked procedure.}
+      - {member: ProcedureAnalytics.providerName, display_name: Provider của lượt khám liên kết, type: string, definition: Provider từ encounter context nếu procedure có encounter liên kết.}
+      - {member: ProcedureAnalytics.linkedEncounterProcedures, display_name: Procedure có lượt khám liên kết, type: segment, definition: Segment chỉ giữ procedure có encounter surrogate key hợp lệ.}
+      - {member: ProcedureAnalytics.inpatientProcedures, display_name: Procedure liên kết nội trú, type: segment, definition: Segment chỉ giữ procedure liên kết encounter nội trú.}
+      - {member: ProcedureAnalytics.outpatientProcedures, display_name: Procedure liên kết ngoại trú, type: segment, definition: Segment chỉ giữ procedure liên kết encounter ngoại trú.}

@@ -1,0 +1,207 @@
+version: 1
+questions:
+  - id: Q001
+    question: Có bao nhiêu bệnh nhân?
+    view: PatientPopulation
+    measures: [PatientPopulation.patientCount]
+  - id: Q002
+    question: Phân bố bệnh nhân theo giới tính và bang cư trú?
+    view: PatientPopulation
+    measures: [PatientPopulation.patientCount]
+    dimensions: [PatientPopulation.gender, PatientPopulation.residentialState]
+  - id: Q003
+    question: Số lượt khám và số bệnh nhân được khám theo tháng?
+    view: EncounterAnalytics
+    measures: [EncounterAnalytics.encounterCount, EncounterAnalytics.uniqueEncounterPatients]
+    time_dimension: {member: EncounterAnalytics.encounterStartAt, granularity: month}
+  - id: Q004
+    question: Số bệnh nhân mới và tái khám theo năm?
+    view: EncounterAnalytics
+    measures: [EncounterAnalytics.newPatientCount, EncounterAnalytics.returningPatientCount]
+    time_dimension: {member: EncounterAnalytics.encounterStartAt, granularity: year}
+    warning: Tái khám ở đây không phải cửa sổ 30 ngày.
+  - id: Q005
+    question: Lượt khám nội trú và ngoại trú theo bệnh viện?
+    view: EncounterAnalytics
+    measures: [EncounterAnalytics.inpatientEncounterCount, EncounterAnalytics.outpatientEncounterCount]
+    dimensions: [EncounterAnalytics.organizationName]
+  - id: Q006
+    question: Thời gian nằm viện trung bình theo bệnh viện?
+    view: HospitalPerformance
+    measures: [HospitalPerformance.averageLengthOfStayDays]
+    dimensions: [HospitalPerformance.organizationName]
+  - id: Q007
+    question: Mười bệnh phổ biến nhất theo số bệnh nhân?
+    view: DiseaseAnalytics
+    measures: [DiseaseAnalytics.uniqueDiseasePatients]
+    dimensions: [DiseaseAnalytics.diagnosisName]
+    order: {DiseaseAnalytics.uniqueDiseasePatients: desc}
+    limit: 10
+  - id: Q008
+    question: Số bệnh nhân có bệnh mãn tính theo nhóm tuổi khi chẩn đoán?
+    view: DiseaseAnalytics
+    measures: [DiseaseAnalytics.uniqueChronicDiseasePatients]
+    dimensions: [DiseaseAnalytics.ageGroupAtDiagnosis]
+  - id: Q009
+    question: Thuốc nào được kê nhiều nhất và có tổng chi phí bao nhiêu?
+    view: MedicationAnalytics
+    measures: [MedicationAnalytics.medicationEventCount, MedicationAnalytics.totalMedicationCost]
+    dimensions: [MedicationAnalytics.medicationName]
+    order: {MedicationAnalytics.medicationEventCount: desc}
+    limit: 10
+  - id: Q010
+    question: Số kết quả xét nghiệm theo mã LOINC?
+    view: ObservationAnalytics
+    measures: [ObservationAnalytics.laboratoryObservationCount]
+    dimensions: [ObservationAnalytics.observationCode, ObservationAnalytics.observationName]
+  - id: Q011
+    question: Giá trị trung bình của một chỉ số theo đơn vị?
+    view: ObservationAnalytics
+    measures: [ObservationAnalytics.averageNumericValue]
+    dimensions: [ObservationAnalytics.observationCode, ObservationAnalytics.unit]
+    warning: Phải filter một observation code và đơn vị tương thích.
+  - id: Q012
+    question: Procedure phổ biến nhất và chi phí trung bình?
+    view: ProcedureAnalytics
+    measures: [ProcedureAnalytics.procedureEventCount, ProcedureAnalytics.averageProcedureCost]
+    dimensions: [ProcedureAnalytics.procedureName]
+    order: {ProcedureAnalytics.procedureEventCount: desc}
+    limit: 10
+  - id: Q013
+    question: Tỷ lệ bảo hiểm chi trả theo payer và loại khám?
+    view: EncounterCostAnalytics
+    measures: [EncounterCostAnalytics.encounterCoverageRate]
+    dimensions: [EncounterCostAnalytics.payerName, EncounterCostAnalytics.encounterTypeName]
+  - id: Q014
+    question: Tổng claim cost và out-of-pocket theo bệnh viện?
+    view: EncounterCostAnalytics
+    measures: [EncounterCostAnalytics.totalEncounterClaimCost, EncounterCostAnalytics.totalEncounterOutOfPocket]
+    dimensions: [EncounterCostAnalytics.organizationName]
+  - id: Q015
+    question: Xu hướng số bệnh nhân mắc từng bệnh theo năm?
+    view: DiseaseAnalytics
+    measures: [DiseaseAnalytics.uniqueDiseasePatients]
+    dimensions: [DiseaseAnalytics.diagnosisName]
+    time_dimension: {member: DiseaseAnalytics.conditionStartDate, granularity: year}
+
+  - id: Q016
+    question: Tỷ lệ bệnh nhân có ghi nhận tử vong theo giới tính?
+    view: PatientPopulation
+    measures: [PatientPopulation.deceasedRate]
+    dimensions: [PatientPopulation.gender]
+    warning: Rate trả ratio từ 0 đến 1 và không phải mortality rate quy thuộc bệnh viện.
+
+  - id: Q017
+    question: Population bệnh nhân theo năm sinh?
+    view: PatientPopulation
+    measures: [PatientPopulation.patientCount]
+    time_dimension: {member: PatientPopulation.birthDate, granularity: year}
+
+  - id: Q018
+    question: Số lượt khám theo provider và chuyên khoa nguồn?
+    view: EncounterAnalytics
+    measures: [EncounterAnalytics.encounterCount]
+    dimensions: [EncounterAnalytics.providerName, EncounterAnalytics.sourceSpecialty]
+
+  - id: Q019
+    question: Số bệnh nhân được khám theo loại khám?
+    view: EncounterAnalytics
+    measures: [EncounterAnalytics.uniqueEncounterPatients]
+    dimensions: [EncounterAnalytics.encounterTypeName]
+    warning: Không cộng distinct patient giữa các loại khám để lấy distinct toàn bộ.
+
+  - id: Q020
+    question: Thời gian lượt khám trung bình theo loại khám?
+    view: EncounterAnalytics
+    measures: [EncounterAnalytics.averageEncounterDurationMinutes]
+    dimensions: [EncounterAnalytics.encounterTypeName]
+
+  - id: Q021
+    question: Chi phí claim trung bình trên bệnh nhân theo payer?
+    view: EncounterCostAnalytics
+    measures: [EncounterCostAnalytics.encounterClaimCostPerPatient]
+    dimensions: [EncounterCostAnalytics.payerName]
+
+  - id: Q022
+    question: Tỷ lệ bảo hiểm chi trả theo provider?
+    view: EncounterCostAnalytics
+    measures: [EncounterCostAnalytics.encounterCoverageRate]
+    dimensions: [EncounterCostAnalytics.providerName]
+    warning: Rate là ratio of sums từ 0 đến 1.
+
+  - id: Q023
+    question: Số bệnh đang hoạt động tại ngày chốt theo nhóm bệnh?
+    view: DiseaseAnalytics
+    measures: [DiseaseAnalytics.activeDiseaseEventCount]
+    dimensions: [DiseaseAnalytics.normalizedDiseaseGroup, DiseaseAnalytics.dataCutoffDate]
+
+  - id: Q024
+    question: Số chẩn đoán trung bình trên lượt khám liên kết theo loại khám?
+    view: DiseaseAnalytics
+    measures: [DiseaseAnalytics.diagnosesPerLinkedEncounter]
+    dimensions: [DiseaseAnalytics.encounterTypeName]
+
+  - id: Q025
+    question: Số lần cấp thuốc theo payer?
+    view: MedicationAnalytics
+    measures: [MedicationAnalytics.totalDispenses]
+    dimensions: [MedicationAnalytics.payerName]
+
+  - id: Q026
+    question: Chi phí thuốc theo provider và thuốc?
+    view: MedicationAnalytics
+    measures: [MedicationAnalytics.totalMedicationCost]
+    dimensions: [MedicationAnalytics.providerName, MedicationAnalytics.medicationName]
+
+  - id: Q027
+    question: Số thuốc đang sử dụng tại ngày chốt theo nhóm thuốc?
+    view: MedicationAnalytics
+    measures: [MedicationAnalytics.activeMedicationEventCount]
+    dimensions: [MedicationAnalytics.medicationGroup, MedicationAnalytics.dataCutoffDate]
+
+  - id: Q028
+    question: Giá trị nhỏ nhất và lớn nhất của một chỉ số theo thời gian?
+    view: ObservationAnalytics
+    measures: [ObservationAnalytics.minimumNumericValue, ObservationAnalytics.maximumNumericValue]
+    dimensions: [ObservationAnalytics.observationCode, ObservationAnalytics.unit, ObservationAnalytics.valueType]
+    time_dimension: {member: ObservationAnalytics.measuredAt, granularity: month}
+    warning: Phải filter một observation code, unit và value type tương thích.
+
+  - id: Q029
+    question: Số observation theo provider và category?
+    view: ObservationAnalytics
+    measures: [ObservationAnalytics.observationCount]
+    dimensions: [ObservationAnalytics.providerName, ObservationAnalytics.category]
+
+  - id: Q030
+    question: Chi phí procedure theo provider?
+    view: ProcedureAnalytics
+    measures: [ProcedureAnalytics.totalProcedureCost]
+    dimensions: [ProcedureAnalytics.providerName]
+
+  - id: Q031
+    question: Số procedure nội trú và ngoại trú theo cơ sở?
+    view: ProcedureAnalytics
+    measures: [ProcedureAnalytics.procedureEventCount]
+    dimensions: [ProcedureAnalytics.organizationName]
+    warning: Dùng segment inpatientProcedures hoặc outpatientProcedures cho từng truy vấn.
+
+  - id: Q032
+    question: Hiệu suất lượt khám và thời gian nằm viện theo provider trong bệnh viện?
+    view: HospitalPerformance
+    measures: [HospitalPerformance.encounterCount, HospitalPerformance.averageLengthOfStayDays]
+    dimensions: [HospitalPerformance.organizationName, HospitalPerformance.providerName]
+
+unsupported_questions:
+  - question: Tỷ lệ tái nhập viện 30 ngày?
+    reason: Chưa có readmission fact và next-encounter logic trong product phase 1.
+  - question: Công suất sử dụng giường bệnh?
+    reason: Dataset không có bed capacity.
+  - question: Tỷ lệ điều trị thành công?
+    reason: Dataset không có outcome chuẩn để làm numerator/denominator.
+  - question: Tỷ lệ kết quả xét nghiệm bất thường?
+    reason: Reference ranges chưa được triển khai và la_bat_thuong hiện NULL.
+  - question: Tổng chi phí y tế là bao nhiêu?
+    reason: Chi phí encounter, medication và procedure có thể overlap nên không được cộng trực tiếp.
+  - question: Số lượt khám theo khoa?
+    reason: Provider specialty không đồng nghĩa department/khoa và chưa có department bridge.

@@ -1,0 +1,37 @@
+cubes:
+  - name: BaseEncounterTypes
+    sql_table: product.dim_loai_kham
+    public: false
+    description: Danh mục loại encounter và phân nhóm nội trú, ngoại trú, cấp cứu.
+    dimensions:
+      - name: encounterTypeKey
+        sql: loai_kham_sk
+        type: number
+        primary_key: true
+        public: false
+        description: Khóa loại encounter.
+      - name: encounterClass
+        title: Mã loại khám
+        sql: ma_loai_kham
+        type: string
+        description: Mã encounter class.
+      - name: encounterTypeName
+        title: Tên loại khám
+        sql: ten_loai_kham
+        type: string
+        description: Tên tiếng Việt của loại encounter.
+      - name: inpatientOutpatientGroup
+        title: Nhóm nội trú hoặc ngoại trú
+        sql: nhom_noi_ngoai_tru
+        type: string
+        description: Nhóm nội trú/ngoại trú.
+      - name: isInpatient
+        title: Là nội trú
+        sql: la_noi_tru
+        type: boolean
+        description: Cờ nội trú.
+      - name: isEmergency
+        title: Là cấp cứu
+        sql: la_cap_cuu
+        type: boolean
+        description: Cờ cấp cứu.

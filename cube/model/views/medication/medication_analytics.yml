@@ -1,0 +1,34 @@
+views:
+  - name: MedicationAnalytics
+    description: Phân tích lần kê thuốc, số lần cấp, thời gian sử dụng và chi phí thuốc.
+    meta:
+      ai_context: >
+        Source có medication row hoặc lần kê, không có prescription header. medicationStartAt là
+        time dimension mặc định. Không cộng medication cost với encounter hoặc procedure cost.
+    cubes:
+      - join_path: BaseMedicationEvents
+        includes: [medicationEventCount, uniqueMedicationPatients, medicationEventsPerPatient, totalDispenses, averageMedicationDurationDays, activeMedicationEventCount, medicationEventsPerLinkedEncounter, totalMedicationBaseCost, totalMedicationCost, averageMedicationCost, totalMedicationPayerCoverage, medicationStartAt, medicationEndAt, dataCutoffDate, ageAtPrescription, ageGroupAtPrescription, isActiveAtCutoff, activeMedications, linkedEncounterMedications]
+      - join_path: BaseMedicationEvents.BaseMedications
+        includes: [codeSystem, medicationCode, medicationName, activeIngredient, strength, dosageForm, medicationGroup, genericBrandType]
+      - join_path: BaseMedicationEvents.BaseDiagnosisConcepts
+        includes:
+          - {name: codeSystem, alias: reasonCodeSystem, title: Hệ thống mã lý do, description: Hệ thống mã lý do kê thuốc.}
+          - {name: diagnosisCode, alias: reasonDiagnosisCode, title: Mã lý do, description: Mã lý do kê thuốc.}
+          - {name: diagnosisName, alias: reasonDiagnosisName, title: Tên lý do, description: Tên lý do kê thuốc.}
+      - join_path: BaseMedicationEvents.BasePayers
+        includes: [payerName, payerType]
+      - join_path: BaseMedicationEvents.BasePatients
+        includes:
+          - {name: gender, alias: patientGender, title: Giới tính bệnh nhân, description: Giới tính bệnh nhân.}
+          - {name: raceSource, alias: patientRaceSource, title: Chủng tộc nguồn, description: Chủng tộc nguồn của bệnh nhân.}
+          - {name: ethnicity, alias: patientEthnicity, title: Dân tộc, description: Dân tộc bệnh nhân.}
+      - join_path: BaseMedicationEvents.BasePatients.BasePatientGeographies
+        includes:
+          - {name: state, alias: patientResidentialState, title: Bang cư trú, description: Bang cư trú của bệnh nhân.}
+          - {name: city, alias: patientResidentialCity, title: Thành phố cư trú, description: Thành phố cư trú của bệnh nhân.}
+      - join_path: BaseMedicationEvents.BaseEncounterContexts.BaseOrganizations
+        includes: [organizationName]
+      - join_path: BaseMedicationEvents.BaseEncounterContexts.BaseProviders
+        includes: [providerName, sourceSpecialty]
+      - join_path: BaseMedicationEvents.BaseEncounterContexts.BaseEncounterTypes
+        includes: [encounterClass, encounterTypeName, inpatientOutpatientGroup]

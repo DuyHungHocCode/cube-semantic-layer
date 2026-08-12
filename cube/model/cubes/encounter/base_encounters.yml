@@ -1,0 +1,179 @@
+cubes:
+  - name: BaseEncounters
+    sql_table: product.fact_luot_kham
+    public: false
+    description: Lượt khám Synthea ở grain một dòng cho một encounter, sở hữu metric volume, duration và encounter cost.
+    joins:
+      - {name: BasePatients, relationship: many_to_one, sql: "{CUBE}.bn_sk = {BasePatients}.bn_sk"}
+      - {name: BaseOrganizations, relationship: many_to_one, sql: "{CUBE}.to_chuc_sk = {BaseOrganizations}.to_chuc_sk"}
+      - {name: BaseProviders, relationship: many_to_one, sql: "{CUBE}.nhan_vien_sk = {BaseProviders}.nhan_vien_sk"}
+      - {name: BasePayers, relationship: many_to_one, sql: "{CUBE}.bao_hiem_sk = {BasePayers}.bao_hiem_sk"}
+      - {name: BaseEncounterTypes, relationship: many_to_one, sql: "{CUBE}.loai_kham_sk = {BaseEncounterTypes}.loai_kham_sk"}
+    measures:
+      - name: encounterCount
+        title: Số lượt khám
+        sql: so_luot_kham
+        type: sum
+        format: number_0
+        description: Tổng số encounter trong filter context; mỗi fact row đóng góp một lượt khám.
+        meta:
+          ai_context: Dùng cho số lượt khám hoặc số encounter, không dùng để trả lời số bệnh nhân.
+          common_questions: ["Có bao nhiêu lượt khám?"]
+      - name: uniqueEncounterPatients
+        title: Số bệnh nhân được khám
+        sql: "CASE WHEN {CUBE}.bn_sk > 0 THEN {CUBE}.bn_sk END"
+        type: count_distinct
+        format: number_0
+        description: Số bệnh nhân duy nhất có ít nhất một encounter trong filter context; non-additive qua các khoảng thời gian.
+        meta:
+          ai_context: Dùng khi hỏi số bệnh nhân nhận dịch vụ; không cộng các bucket thời gian để lấy distinct toàn kỳ.
+          common_questions: ["Có bao nhiêu bệnh nhân được khám?"]
+      - name: encountersPerPatient
+        title: Số lượt khám trung bình trên bệnh nhân
+        sql: "1.0 * {encounterCount} / NULLIF({uniqueEncounterPatients}, 0)"
+        type: number
+        format: number_2
+        description: Số lượt khám chia cho số bệnh nhân duy nhất có encounter trong cùng filter context.
+        meta:
+          ai_context: Denominator chỉ gồm bệnh nhân có encounter, không phải toàn population.
+          common_questions: ["Mỗi bệnh nhân được khám trung bình bao nhiêu lần?"]
+      - name: newPatientCount
+        title: Số bệnh nhân có lượt khám đầu tiên
+        sql: "CASE WHEN {CUBE}.bn_sk > 0 AND {CUBE}.la_luot_dau THEN {CUBE}.bn_sk END"
+        type: count_distinct
+        format: number_0
+        description: Số bệnh nhân duy nhất có encounter đầu tiên trong toàn bộ lịch sử đã nạp nằm trong filter context.
+        meta:
+          ai_context: Bệnh nhân mới nghĩa là lần khám đầu trong lịch sử đã nạp, không phải ngày đăng ký mới.
+          common_questions: ["Có bao nhiêu bệnh nhân mới theo tháng?"]
+      - name: returningPatientCount
+        title: Số bệnh nhân có lượt tái khám
+        sql: "CASE WHEN {CUBE}.bn_sk > 0 AND NOT {CUBE}.la_luot_dau THEN {CUBE}.bn_sk END"
+        type: count_distinct
+        format: number_0
+        description: Số bệnh nhân duy nhất có ít nhất một encounter không phải lượt đầu trong filter context.
+        meta:
+          ai_context: Đây không phải tái khám hoặc tái nhập viện trong cửa sổ 7/30 ngày.
+          common_questions: ["Có bao nhiêu bệnh nhân tái khám?"]
+      - name: inpatientEncounterCount
+        title: Số lượt khám nội trú
+        sql: "CASE WHEN {CUBE}.loai_kham_sk IN (SELECT loai_kham_sk FROM product.dim_loai_kham WHERE la_noi_tru) THEN {CUBE}.so_luot_kham ELSE 0 END"
+        type: sum
+        format: number_0
+        description: Tổng encounter có loại khám được danh mục product đánh dấu là nội trú.
+        meta:
+          ai_context: Dùng cho encounter nội trú; không suy diễn thành số lần nhập viện sau một encounter khác.
+          common_questions: ["Có bao nhiêu lượt nội trú?"]
+      - name: outpatientEncounterCount
+        title: Số lượt khám ngoại trú
+        sql: "CASE WHEN {CUBE}.loai_kham_sk IN (SELECT loai_kham_sk FROM product.dim_loai_kham WHERE nhom_noi_ngoai_tru = 'ngoại trú') THEN {CUBE}.so_luot_kham ELSE 0 END"
+        type: sum
+        format: number_0
+        description: Tổng encounter thuộc nhóm ngoại trú theo danh mục loại khám product.
+        meta:
+          ai_context: Bao gồm các encounter được product phân nhóm ngoại trú, không chỉ encounter class outpatient.
+          common_questions: ["Có bao nhiêu lượt ngoại trú?"]
+      - name: emergencyEncounterCount
+        title: Số lượt cấp cứu
+        sql: "CASE WHEN {CUBE}.loai_kham_sk IN (SELECT loai_kham_sk FROM product.dim_loai_kham WHERE la_cap_cuu) THEN {CUBE}.so_luot_kham ELSE 0 END"
+        type: sum
+        format: number_0
+        description: Tổng encounter có loại khám được đánh dấu cấp cứu.
+        meta:
+          ai_context: Dùng cho encounter cấp cứu theo danh mục loại khám.
+          common_questions: ["Có bao nhiêu lượt cấp cứu?"]
+      - name: averageEncounterDurationMinutes
+        title: Thời gian lượt khám trung bình
+        sql: thoi_gian_kham_phut
+        type: avg
+        format: number_2
+        description: Thời lượng trung bình, tính bằng phút, của encounter có start/end hợp lệ trong filter context.
+        meta:
+          ai_context: Trả về phút; không dùng thay cho thời gian nằm viện trung bình chỉ áp dụng cho nội trú.
+          common_questions: ["Một lượt khám kéo dài trung bình bao nhiêu phút?"]
+      - name: averageLengthOfStayDays
+        title: Thời gian nằm viện trung bình
+        sql: "CASE WHEN {CUBE}.loai_kham_sk IN (SELECT loai_kham_sk FROM product.dim_loai_kham WHERE la_noi_tru) THEN {CUBE}.so_ngay_nam_vien END"
+        type: avg
+        format: number_2
+        description: Số ngày nằm viện trung bình của encounter nội trú có thời lượng hợp lệ.
+        meta:
+          ai_context: Chỉ dùng cho inpatient length of stay; không tính encounter ngoại trú.
+          common_questions: ["Thời gian nằm viện trung bình là bao nhiêu ngày?"]
+      - name: totalEncounterBaseCost
+        title: Tổng chi phí cơ bản lượt khám
+        sql: chi_phi_co_ban
+        type: sum
+        format: currency_2
+        description: Tổng base cost bằng USD ở grain encounter trong filter context.
+        meta:
+          ai_context: Đây là base cost của encounter, khác total claim cost.
+          common_questions: ["Tổng chi phí cơ bản của lượt khám là bao nhiêu?"]
+      - name: totalEncounterClaimCost
+        title: Tổng chi phí claim của lượt khám
+        sql: tong_chi_phi_claim
+        type: sum
+        format: currency_2
+        description: Tổng claim cost bằng USD ở grain encounter; không cộng với medication hoặc procedure cost.
+        meta:
+          ai_context: Dùng cho claim cost của encounter và không tạo tổng chi phí y tế bằng cách cộng chéo fact.
+          common_questions: ["Tổng chi phí claim của các lượt khám là bao nhiêu?"]
+      - name: totalEncounterPayerCoverage
+        title: Tổng tiền bảo hiểm chi trả cho lượt khám
+        sql: tien_bh_chi_tra
+        type: sum
+        format: currency_2
+        description: Tổng payer coverage bằng USD ở encounter fact; giá trị 0 là giá trị nguồn hợp lệ.
+        meta:
+          ai_context: Dùng làm numerator cho encounter coverage rate.
+          common_questions: ["Bảo hiểm đã chi trả bao nhiêu cho các lượt khám?"]
+      - name: totalEncounterOutOfPocket
+        title: Tổng tiền bệnh nhân tự trả cho lượt khám
+        sql: tien_tu_tra
+        type: sum
+        format: currency_2
+        description: Tổng tiền tự trả bằng USD đã materialize là claim cost trừ payer coverage ở encounter fact.
+        meta:
+          ai_context: Chỉ là out-of-pocket của encounter, không gồm medication hoặc procedure fact.
+          common_questions: ["Bệnh nhân tự trả bao nhiêu cho các lượt khám?"]
+      - name: averageEncounterClaimCost
+        title: Chi phí claim trung bình mỗi lượt khám
+        sql: tong_chi_phi_claim
+        type: avg
+        format: currency_2
+        description: Claim cost trung bình bằng USD trên encounter có giá trị trong filter context.
+        meta:
+          ai_context: Average per encounter, khác claim cost per distinct patient.
+          common_questions: ["Chi phí claim trung bình mỗi lượt khám là bao nhiêu?"]
+      - name: encounterCoverageRate
+        title: Tỷ lệ bảo hiểm chi trả cho lượt khám
+        sql: "1.0 * {totalEncounterPayerCoverage} / NULLIF({totalEncounterClaimCost}, 0)"
+        type: number
+        format: percent_2
+        description: Ratio từ 0 đến 1 giữa tổng payer coverage và tổng claim cost ở grain encounter.
+        meta:
+          ai_context: Đây là ratio of sums, không phải trung bình cộng tỷ lệ từng encounter.
+          common_questions: ["Tỷ lệ bảo hiểm chi trả cho lượt khám là bao nhiêu?"]
+      - name: encounterClaimCostPerPatient
+        title: Chi phí claim lượt khám trên bệnh nhân
+        sql: "1.0 * {totalEncounterClaimCost} / NULLIF({uniqueEncounterPatients}, 0)"
+        type: number
+        format: currency_2
+        description: Tổng encounter claim cost bằng USD chia số bệnh nhân duy nhất có encounter trong cùng filter context.
+        meta:
+          ai_context: Denominator là patients served, không phải toàn population và không phải average per encounter.
+          common_questions: ["Chi phí claim lượt khám trung bình trên bệnh nhân là bao nhiêu?"]
+    dimensions:
+      - {name: encounterKey, sql: luot_kham_sk, type: number, primary_key: true, public: false, description: Khóa surrogate của encounter.}
+      - {name: encounterStartAt, title: Thời điểm bắt đầu lượt khám, sql: thoi_diem_bat_dau, type: time, description: Thời điểm bắt đầu encounter và time dimension mặc định cho encounter analytics.}
+      - {name: encounterEndAt, title: Thời điểm kết thúc lượt khám, sql: thoi_diem_ket_thuc, type: time, description: "Thời điểm kết thúc encounter, dùng cho phân tích kết thúc hoặc xuất viện."}
+      - {name: ageAtEncounter, title: Tuổi tại lượt khám, sql: tuoi_tai_luot_kham, type: number, description: Tuổi bệnh nhân tại thời điểm encounter bắt đầu.}
+      - {name: ageGroupAtEncounter, title: Nhóm tuổi tại lượt khám, sql: nhom_tuoi_tai_luot_kham, type: string, description: Nhóm tuổi bệnh nhân tại thời điểm encounter bắt đầu.}
+      - {name: encounterSequence, title: Thứ tự lượt khám, sql: so_thu_tu_luot_kham, type: number, description: Số thứ tự encounter của bệnh nhân trong toàn bộ lịch sử đã nạp.}
+      - {name: isFirstEncounter, title: Là lượt khám đầu tiên, sql: la_luot_dau, type: boolean, description: Cờ cho biết encounter là lượt đầu của bệnh nhân trong lịch sử đã nạp.}
+    segments:
+      - {name: inpatientEncounters, title: Lượt khám nội trú, sql: "{CUBE}.loai_kham_sk IN (SELECT loai_kham_sk FROM product.dim_loai_kham WHERE la_noi_tru)", description: Chỉ giữ encounter được danh mục product đánh dấu nội trú.}
+      - {name: outpatientEncounters, title: Lượt khám ngoại trú, sql: "{CUBE}.loai_kham_sk IN (SELECT loai_kham_sk FROM product.dim_loai_kham WHERE nhom_noi_ngoai_tru = 'ngoại trú')", description: Chỉ giữ encounter thuộc nhóm ngoại trú của product.}
+      - {name: emergencyEncounters, title: Lượt khám cấp cứu, sql: "{CUBE}.loai_kham_sk IN (SELECT loai_kham_sk FROM product.dim_loai_kham WHERE la_cap_cuu)", description: Chỉ giữ encounter được đánh dấu cấp cứu.}
+      - {name: firstEncounters, title: Lượt khám đầu tiên, sql: "{CUBE}.la_luot_dau", description: Chỉ giữ encounter đầu tiên của mỗi bệnh nhân trong lịch sử đã nạp.}
+      - {name: returningEncounters, title: Lượt tái khám, sql: "NOT {CUBE}.la_luot_dau", description: Chỉ giữ encounter không phải lượt đầu; không áp dụng cửa sổ tái khám 30 ngày.}

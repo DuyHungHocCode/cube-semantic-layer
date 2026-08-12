@@ -1,0 +1,52 @@
+cubes:
+  - name: BaseMedications
+    sql_table: product.dim_thuoc
+    public: false
+    description: Danh mục thuốc ở grain một concept thuốc trong product.
+    dimensions:
+      - name: medicationKey
+        sql: thuoc_sk
+        type: number
+        primary_key: true
+        public: false
+        description: Khóa thuốc.
+      - name: codeSystem
+        title: Hệ thống mã thuốc
+        sql: he_thong_ma
+        type: string
+        description: Hệ thống mã thuốc.
+      - name: medicationCode
+        title: Mã thuốc
+        sql: ma_thuoc
+        type: string
+        description: Mã thuốc.
+      - name: medicationName
+        title: Tên thuốc
+        sql: ten_thuoc
+        type: string
+        description: Tên thuốc.
+      - name: activeIngredient
+        title: Hoạt chất
+        sql: hoat_chat
+        type: string
+        description: Hoạt chất.
+      - name: strength
+        title: Hàm lượng
+        sql: ham_luong
+        type: string
+        description: Hàm lượng.
+      - name: dosageForm
+        title: Dạng bào chế
+        sql: dang_bao_che
+        type: string
+        description: Dạng bào chế.
+      - name: medicationGroup
+        title: Nhóm thuốc
+        sql: nhom_thuoc
+        type: string
+        description: Nhóm thuốc.
+      - name: genericBrandType
+        title: Loại generic hoặc brand
+        sql: loai_generic_brand
+        type: string
+        description: Generic/brand nếu có mapping.

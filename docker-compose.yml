@@ -1,0 +1,135 @@
+# ==============================================================
+# Synthea-Cube-Analytics — Services
+# ==============================================================
+#
+# Services:
+#   postgres   PostgreSQL 16 :5432   (raw + staging + mart schemas)
+#   cube       Cube Core     :4000   (REST API / GraphQL)
+#                              :3000   (Playground UI)
+#   adminer    DB GUI         :8080   (Web database admin)
+#
+# Usage:
+#   docker-compose up -d          # Start all services
+#   docker-compose down           # Stop all services
+#   docker-compose down -v        # Stop + wipe volumes (reset DB)
+#   docker-compose logs -f        # Tail logs
+# ==============================================================
+
+services:
+  # ============================================================
+  # PostgreSQL 16 — Primary Database
+  # ============================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: synthea-postgres
+    restart: unless-stopped
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-synthea}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-synthea_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-synthea}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      # Persistent data volume — survives container restarts
+      - postgres_data:/var/lib/postgresql/data
+      # Auto-run init SQL on first launch (only when DB is empty)
+      - ./db/00_init_schemas.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+      # Mount CSV directory for data loading
+      - ./csv:/csv:ro
+      # Mount db scripts for execution via docker exec
+      - ./db:/db:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-synthea} -d ${POSTGRES_DB:-synthea}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - synthea-net
+
+  # ============================================================
+  # Cube Core — Semantic Layer
+  # ============================================================
+  cube:
+    image: cubejs/cube:v1.7.18
+    container_name: synthea-cube
+    restart: unless-stopped
+    cpus: "${CUBE_CPUS:-2.0}"
+    mem_limit: "${CUBE_MEMORY_LIMIT:-3g}"
+    mem_reservation: "${CUBE_MEMORY_RESERVATION:-1g}"
+    shm_size: "${CUBE_SHM_SIZE:-1g}"
+    ports:
+      - "${CUBE_API_PORT:-4000}:4000"     # REST API + GraphQL
+      - "${CUBE_PG_PORT:-3000}:3000"       # Playground UI
+    environment:
+      # Database connection
+      CUBEJS_DB_TYPE: ${CUBEJS_DB_TYPE:-postgres}
+      CUBEJS_DB_HOST: ${CUBEJS_DB_HOST:-postgres}
+      CUBEJS_DB_PORT: ${CUBEJS_DB_PORT:-5432}
+      CUBEJS_DB_NAME: ${CUBEJS_DB_NAME:-synthea}
+      CUBEJS_DB_USER: ${CUBEJS_DB_USER:-synthea}
+      CUBEJS_DB_PASS: ${CUBEJS_DB_PASS:-synthea_pass}
+      # Cube config
+      CUBEJS_API_SECRET: ${CUBEJS_API_SECRET:-change_me_in_production_use_random_string}
+      CUBEJS_DEV_MODE: ${CUBEJS_DEV_MODE:-true}
+      CUBEJS_LOG_LEVEL: ${CUBEJS_LOG_LEVEL:-info}
+      NODE_OPTIONS: ${CUBE_NODE_OPTIONS:---max-old-space-size=3072}
+      CUBEJS_CACHE_AND_QUEUE_DRIVER: ${CUBEJS_CACHE_AND_QUEUE_DRIVER:-memory}
+      CUBEJS_SCHEDULED_REFRESH_DEFAULT: ${CUBEJS_SCHEDULED_REFRESH_DEFAULT:-false}
+      # No Cube Store service/pre-aggregations in phase 1.
+      CUBEJS_EXTERNAL_DEFAULT: "false"
+      CUBEJS_SCHEDULED_REFRESH_TIMEZONES: ${CUBEJS_SCHEDULED_REFRESH_TIMEZONES:-UTC}
+    volumes:
+      # Cube dev mode may rewrite model folders; keep model mount writable to avoid EROFS.
+      - ./cube/model:/cube/conf/model:rw
+      - ./cube/cube.js:/cube/conf/cube.js:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"require('http').get('http://localhost:4000/readyz', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))\"",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - synthea-net
+
+  # ============================================================
+  # Adminer — Lightweight DB GUI (alternative to pgAdmin)
+  # ============================================================
+  adminer:
+    image: adminer:latest
+    container_name: synthea-adminer
+    restart: unless-stopped
+    ports:
+      - "${ADMINER_PORT:-8080}:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+      ADMINER_DESIGN: pepa-linha
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - synthea-net
+
+# ==============================================================
+# Volumes
+# ==============================================================
+volumes:
+  postgres_data:
+    driver: local
+    name: synthea_postgres_data
+
+# ==============================================================
+# Networks
+# ==============================================================
+networks:
+  synthea-net:
+    driver: bridge
+    name: synthea_network

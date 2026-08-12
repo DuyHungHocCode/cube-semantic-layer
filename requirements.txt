@@ -1,0 +1,33 @@
+# ============================================================
+# Synthea-Cube-Analytics — Python Dependencies
+# ============================================================
+# Install: pip install -r requirements.txt
+
+# --- PostgreSQL connectivity ---
+# psycopg2-binary: fast PostgreSQL adapter for Python (no compilation needed)
+psycopg2-binary>=2.9.9
+
+# --- Configuration / environment ---
+# python-dotenv: load .env file into environment variables
+python-dotenv>=1.0.1
+
+# --- Data processing ---
+# pandas: dataframe manipulation, CSV parsing, validation
+pandas>=2.2.2
+
+# --- SQLAlchemy: ORM + connection pooling (optional but useful) ---
+SQLAlchemy>=2.0.30
+
+# --- Logging ---
+# coloredlogs: colorful, human-readable log output (optional)
+coloredlogs>=15.0.1
+
+# --- Testing ---
+# pytest: unit/integration testing framework
+pytest>=8.2.0
+# PyYAML: parse and validate Cube YAML models and semantic contracts
+PyYAML>=6.0.2
+
+# --- Code quality (dev) ---
+# ruff: fast linter + formatter
+ruff>=0.4.0

@@ -1,0 +1,37 @@
+cubes:
+  - name: BaseProcedureTypes
+    sql_table: product.dim_thu_thuat
+    public: false
+    description: Danh mục procedure; procedure không mặc định là phẫu thuật.
+    dimensions:
+      - name: procedureTypeKey
+        sql: thu_thuat_sk
+        type: number
+        primary_key: true
+        public: false
+        description: Khóa procedure type.
+      - name: codeSystem
+        title: Hệ thống mã procedure
+        sql: he_thong_ma
+        type: string
+        description: Hệ thống mã procedure.
+      - name: procedureCode
+        title: Mã procedure
+        sql: ma_thu_thuat
+        type: string
+        description: Mã procedure.
+      - name: procedureName
+        title: Tên procedure
+        sql: ten_thu_thuat
+        type: string
+        description: Tên procedure.
+      - name: procedureGroup
+        title: Nhóm procedure
+        sql: nhom_thu_thuat
+        type: string
+        description: Nhóm procedure.
+      - name: procedureClass
+        title: Phân loại procedure
+        sql: phan_loai_thu_thuat
+        type: string
+        description: Phân loại procedure.

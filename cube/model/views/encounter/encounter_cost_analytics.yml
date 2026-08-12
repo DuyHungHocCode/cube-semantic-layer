@@ -1,0 +1,27 @@
+views:
+  - name: EncounterCostAnalytics
+    description: Chi phí encounter, payer coverage và out-of-pocket theo thời gian và chiều nghiệp vụ.
+    meta:
+      ai_context: >
+        View này chỉ có chi phí ở grain encounter; không cộng với chi phí medication hoặc procedure.
+        encounterCoverageRate là ratio of sums từ 0 đến 1. encounterStartAt là time dimension mặc định.
+    cubes:
+      - join_path: BaseEncounters
+        includes: [encounterCount, uniqueEncounterPatients, totalEncounterBaseCost, totalEncounterClaimCost, totalEncounterPayerCoverage, totalEncounterOutOfPocket, averageEncounterClaimCost, encounterCoverageRate, encounterClaimCostPerPatient, encounterStartAt, ageAtEncounter, ageGroupAtEncounter]
+      - join_path: BaseEncounters.BaseOrganizations
+        includes: [organizationName, facilityType]
+      - join_path: BaseEncounters.BaseOrganizations.BaseOrganizationGeographies
+        includes:
+          - {name: state, alias: organizationState, title: Bang của cơ sở, description: Bang của cơ sở.}
+          - {name: city, alias: organizationCity, title: Thành phố của cơ sở, description: Thành phố của cơ sở.}
+      - join_path: BaseEncounters.BasePayers
+        includes: [payerName, payerType]
+      - join_path: BaseEncounters.BaseProviders
+        includes: [providerName, sourceSpecialty]
+      - join_path: BaseEncounters.BaseEncounterTypes
+        includes: [encounterClass, encounterTypeName, inpatientOutpatientGroup, isInpatient]
+      - join_path: BaseEncounters.BasePatients
+        includes:
+          - {name: gender, alias: patientGender, title: Giới tính bệnh nhân, description: Giới tính bệnh nhân.}
+          - {name: raceSource, alias: patientRaceSource, title: Chủng tộc nguồn, description: Chủng tộc nguồn của bệnh nhân.}
+          - {name: ethnicity, alias: patientEthnicity, title: Dân tộc, description: Dân tộc bệnh nhân.}

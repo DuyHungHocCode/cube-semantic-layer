@@ -1,0 +1,26 @@
+cubes:
+  - name: BaseOrganizations
+    sql_table: product.dim_to_chuc
+    public: false
+    description: Cơ sở y tế ở grain một dòng cho một tổ chức Synthea.
+    joins:
+      - name: BaseOrganizationGeographies
+        relationship: many_to_one
+        sql: "{CUBE}.dia_ly_sk = {BaseOrganizationGeographies}.dia_ly_sk"
+    dimensions:
+      - name: organizationKey
+        sql: to_chuc_sk
+        type: number
+        primary_key: true
+        public: false
+        description: Khóa tổ chức.
+      - name: organizationName
+        title: Tên cơ sở y tế
+        sql: ten_to_chuc
+        type: string
+        description: Tên bệnh viện hoặc cơ sở y tế.
+      - name: facilityType
+        title: Loại cơ sở y tế
+        sql: loai_co_so
+        type: string
+        description: Loại cơ sở y tế.

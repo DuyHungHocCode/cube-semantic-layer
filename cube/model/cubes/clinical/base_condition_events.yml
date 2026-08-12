@@ -1,0 +1,106 @@
+cubes:
+  - name: BaseConditionEvents
+    sql_table: product.fact_chan_doan
+    public: false
+    description: Condition event ở grain một dòng cho một chẩn đoán hoặc tình trạng nguồn.
+    joins:
+      - {name: BasePatients, relationship: many_to_one, sql: "{CUBE}.bn_sk = {BasePatients}.bn_sk"}
+      - {name: BaseDiagnosisConcepts, relationship: many_to_one, sql: "{CUBE}.chan_doan_sk = {BaseDiagnosisConcepts}.chan_doan_sk"}
+      - {name: BaseEncounterContexts, relationship: many_to_one, sql: "{CUBE}.luot_kham_sk = {BaseEncounterContexts}.luot_kham_sk"}
+    measures:
+      - {name: linkedDiagnosisEventCount, sql: "CASE WHEN {CUBE}.luot_kham_sk > 0 THEN {CUBE}.so_chan_doan ELSE 0 END", type: sum, public: false, description: Internal numerator là số condition events có encounter liên kết.}
+      - {name: linkedConditionEncounterCount, sql: "CASE WHEN {CUBE}.luot_kham_sk > 0 THEN {CUBE}.luot_kham_sk END", type: count_distinct, public: false, description: Internal denominator là số encounter duy nhất có condition liên kết.}
+      - name: diagnosisEventCount
+        title: Số sự kiện chẩn đoán
+        sql: so_chan_doan
+        type: sum
+        format: number_0
+        description: Tổng condition events, gồm disease, finding và social-history nếu có trong source.
+        meta: {ai_context: Dùng khi hỏi chẩn đoán hoặc condition; không thay bằng diseaseEventCount., common_questions: ["Có bao nhiêu sự kiện chẩn đoán?"]}
+      - name: uniqueDiagnosedPatients
+        title: Số bệnh nhân có chẩn đoán
+        sql: "CASE WHEN {CUBE}.bn_sk > 0 THEN {CUBE}.bn_sk END"
+        type: count_distinct
+        format: number_0
+        description: Số bệnh nhân duy nhất có ít nhất một condition event trong filter context.
+        meta: {ai_context: "Đây là distinct patient có bất kỳ condition event, không chỉ disease.", common_questions: ["Có bao nhiêu bệnh nhân có chẩn đoán?"]}
+      - name: diseaseEventCount
+        title: Số sự kiện bệnh
+        sql: "CASE WHEN {CUBE}.la_benh_thuc_su THEN {CUBE}.so_chan_doan ELSE 0 END"
+        type: sum
+        format: number_0
+        description: Tổng condition events được product phân loại là bệnh thực sự.
+        meta: {ai_context: Dùng khi người dùng hỏi số bệnh; loại finding và social-history không được đánh dấu disease., common_questions: ["Có bao nhiêu sự kiện bệnh?"]}
+      - name: uniqueDiseasePatients
+        title: Số bệnh nhân có bệnh
+        sql: "CASE WHEN {CUBE}.bn_sk > 0 AND {CUBE}.la_benh_thuc_su THEN {CUBE}.bn_sk END"
+        type: count_distinct
+        format: number_0
+        description: Số bệnh nhân duy nhất có ít nhất một disease event trong filter context.
+        meta: {ai_context: "Denominator tự nhiên là disease cohort, không phải toàn population.", common_questions: ["Có bao nhiêu bệnh nhân mắc bệnh?"]}
+      - name: activeDiseaseEventCount
+        title: Số sự kiện bệnh đang hoạt động
+        sql: "CASE WHEN {CUBE}.la_benh_thuc_su AND {CUBE}.la_hoat_dong_tai_ngay_chot THEN {CUBE}.so_chan_doan ELSE 0 END"
+        type: sum
+        format: number_0
+        description: Số disease events active tại ngày dữ liệu chốt đã materialize trong product.
+        meta: {ai_context: Trạng thái active chỉ đúng tại dataCutoffDate của dataset., common_questions: ["Có bao nhiêu bệnh đang hoạt động tại ngày chốt?"]}
+      - name: chronicDiseaseEventCount
+        title: Số sự kiện bệnh mãn tính
+        sql: "CASE WHEN {CUBE}.la_benh_thuc_su AND {CUBE}.la_man_tinh THEN {CUBE}.so_chan_doan ELSE 0 END"
+        type: sum
+        format: number_0
+        description: Số disease events được logic product đánh dấu mãn tính tại cutoff.
+        meta: {ai_context: "Chronic phụ thuộc rule và enrichment upstream, không phải clinical registry chuẩn.", common_questions: ["Có bao nhiêu sự kiện bệnh mãn tính?"]}
+      - name: uniqueChronicDiseasePatients
+        title: Số bệnh nhân có bệnh mãn tính
+        sql: "CASE WHEN {CUBE}.bn_sk > 0 AND {CUBE}.la_benh_thuc_su AND {CUBE}.la_man_tinh THEN {CUBE}.bn_sk END"
+        type: count_distinct
+        format: number_0
+        description: Số bệnh nhân duy nhất có ít nhất một disease event được đánh dấu mãn tính.
+        meta: {ai_context: Đây là distinct chronic-disease patients trong condition cohort., common_questions: ["Có bao nhiêu bệnh nhân có bệnh mãn tính?"]}
+      - name: distinctPatientDiseasePairs
+        title: Số cặp bệnh nhân-bệnh duy nhất
+        sql: "CASE WHEN {CUBE}.bn_sk > 0 AND {CUBE}.chan_doan_sk > 0 AND {CUBE}.la_benh_thuc_su THEN CONCAT({CUBE}.bn_sk::text, ':', {CUBE}.chan_doan_sk::text) END"
+        type: count_distinct
+        format: number_0
+        description: Số cặp duy nhất giữa business patient và disease concept trong filter context.
+        meta: {ai_context: Dùng làm numerator cho số bệnh trung bình trên disease patient., common_questions: ["Có bao nhiêu cặp bệnh nhân và bệnh duy nhất?"]}
+      - name: averageDiseasesPerDiseasePatient
+        title: Số bệnh trung bình trên bệnh nhân có bệnh
+        sql: "1.0 * {distinctPatientDiseasePairs} / NULLIF({uniqueDiseasePatients}, 0)"
+        type: number
+        format: number_2
+        description: Số cặp bệnh nhân-bệnh duy nhất chia số bệnh nhân duy nhất có ít nhất một disease event.
+        meta: {ai_context: "Denominator là bệnh nhân có bệnh, không phải toàn population.", common_questions: ["Mỗi bệnh nhân có bệnh mắc trung bình bao nhiêu bệnh?"]}
+      - name: diagnosesPerLinkedEncounter
+        title: Số chẩn đoán trên lượt khám liên kết
+        sql: "1.0 * {linkedDiagnosisEventCount} / NULLIF({linkedConditionEncounterCount}, 0)"
+        type: number
+        format: number_2
+        description: Condition events có encounter liên kết chia số encounter duy nhất có condition liên kết.
+        meta: {ai_context: Loại condition events có luot_kham_sk bằng 0 khỏi cả numerator và denominator., common_questions: ["Mỗi lượt khám liên kết có trung bình bao nhiêu chẩn đoán?"]}
+      - name: averageDiseaseDurationDays
+        title: Thời gian bệnh trung bình tại ngày chốt
+        sql: "CASE WHEN {CUBE}.la_benh_thuc_su THEN {CUBE}.thoi_gian_benh_ngay_tai_ngay_chot END"
+        type: avg
+        format: number_2
+        description: Số ngày bệnh trung bình của disease events, tính đến ngày dữ liệu chốt của từng row.
+        meta: {ai_context: Duration kết thúc tại condition end hoặc data cutoff; không phải follow-up duration sau dataset., common_questions: ["Thời gian bệnh trung bình là bao nhiêu ngày?"]}
+    dimensions:
+      - {name: conditionEventKey, sql: cd_sk, type: number, primary_key: true, public: false, description: Khóa surrogate của condition event.}
+      - {name: encounterId, sql: luot_kham_id, type: string, public: false, description: "UUID encounter liên kết, chỉ dùng audit."}
+      - {name: conditionStartDate, title: Ngày bắt đầu chẩn đoán, sql: "CASE WHEN {CUBE}.ngay_bat_dau_sk > 0 THEN TO_DATE({CUBE}.ngay_bat_dau_sk::text, 'YYYYMMDD') END", type: time, description: Ngày bắt đầu condition và time dimension mặc định cho disease trend.}
+      - {name: conditionEndDate, title: Ngày kết thúc chẩn đoán, sql: "CASE WHEN {CUBE}.ngay_ket_thuc_sk > 0 THEN TO_DATE({CUBE}.ngay_ket_thuc_sk::text, 'YYYYMMDD') END", type: time, description: Ngày kết thúc condition nếu source ghi nhận.}
+      - {name: dataCutoffDate, title: Ngày dữ liệu chốt, sql: "CASE WHEN {CUBE}.ngay_du_lieu_chot_sk > 0 THEN TO_DATE({CUBE}.ngay_du_lieu_chot_sk::text, 'YYYYMMDD') END", type: time, description: "Ngày chốt dùng tính active, chronic và duration; không phải event date."}
+      - {name: ageAtDiagnosis, title: Tuổi khi chẩn đoán, sql: tuoi_tai_chan_doan, type: number, description: Tuổi bệnh nhân tại ngày bắt đầu condition.}
+      - {name: ageGroupAtDiagnosis, title: Nhóm tuổi khi chẩn đoán, sql: nhom_tuoi_tai_chan_doan, type: string, description: Nhóm tuổi bệnh nhân tại ngày bắt đầu condition.}
+      - {name: isActiveAtCutoff, title: Đang hoạt động tại ngày chốt, sql: la_hoat_dong_tai_ngay_chot, type: boolean, description: Condition còn hoạt động tại data cutoff.}
+      - {name: isDisease, title: Là bệnh thực sự, sql: la_benh_thuc_su, type: boolean, description: Cờ phân biệt disease với finding hoặc social-history theo classification upstream.}
+      - {name: isChronic, title: Là bệnh mãn tính, sql: la_man_tinh, type: boolean, description: Cờ chronic theo logic product tại data cutoff.}
+      - {name: chronicDeterminationSource, title: Nguồn xác định mãn tính, sql: nguon_xac_dinh_man_tinh, type: string, description: Provenance của rule xác định condition là mãn tính.}
+    segments:
+      - {name: diseases, title: Bệnh thực sự, sql: "{CUBE}.la_benh_thuc_su", description: Chỉ giữ condition events được phân loại là disease.}
+      - {name: activeDiseases, title: Bệnh đang hoạt động, sql: "{CUBE}.la_benh_thuc_su AND {CUBE}.la_hoat_dong_tai_ngay_chot", description: Chỉ giữ disease events active tại data cutoff.}
+      - {name: chronicDiseases, title: Bệnh mãn tính, sql: "{CUBE}.la_benh_thuc_su AND {CUBE}.la_man_tinh", description: Chỉ giữ disease events được đánh dấu chronic.}
+      - {name: linkedEncounterConditions, title: Chẩn đoán có lượt khám liên kết, sql: "{CUBE}.luot_kham_sk > 0", description: Chỉ giữ condition events có encounter surrogate key hợp lệ.}

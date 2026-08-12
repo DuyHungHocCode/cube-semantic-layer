@@ -1,0 +1,32 @@
+views:
+  - name: ProcedureAnalytics
+    description: Phân tích procedure event, thời gian thực hiện, chi phí và encounter context.
+    meta:
+      ai_context: >
+        Procedure không mặc định là phẫu thuật hoặc phương pháp điều trị. procedureStartAt là
+        time dimension mặc định. Procedure cost không được cộng chéo với encounter hoặc medication cost.
+    cubes:
+      - join_path: BaseProcedureEvents
+        includes: [procedureEventCount, uniqueProcedurePatients, proceduresPerPatient, proceduresPerLinkedEncounter, averageProcedureDurationMinutes, totalProcedureCost, averageProcedureCost, procedureStartAt, procedureEndAt, ageAtProcedure, ageGroupAtProcedure, linkedEncounterProcedures, inpatientProcedures, outpatientProcedures]
+      - join_path: BaseProcedureEvents.BaseProcedureTypes
+        includes: [codeSystem, procedureCode, procedureName, procedureGroup, procedureClass]
+      - join_path: BaseProcedureEvents.BaseDiagnosisConcepts
+        includes:
+          - {name: codeSystem, alias: reasonCodeSystem, title: Hệ thống mã lý do, description: Hệ thống mã lý do procedure.}
+          - {name: diagnosisCode, alias: reasonDiagnosisCode, title: Mã lý do, description: Mã lý do procedure.}
+          - {name: diagnosisName, alias: reasonDiagnosisName, title: Tên lý do, description: Tên lý do procedure.}
+      - join_path: BaseProcedureEvents.BasePatients
+        includes:
+          - {name: gender, alias: patientGender, title: Giới tính bệnh nhân, description: Giới tính bệnh nhân.}
+          - {name: raceSource, alias: patientRaceSource, title: Chủng tộc nguồn, description: Chủng tộc nguồn của bệnh nhân.}
+          - {name: ethnicity, alias: patientEthnicity, title: Dân tộc, description: Dân tộc bệnh nhân.}
+      - join_path: BaseProcedureEvents.BasePatients.BasePatientGeographies
+        includes:
+          - {name: state, alias: patientResidentialState, title: Bang cư trú, description: Bang cư trú của bệnh nhân.}
+          - {name: city, alias: patientResidentialCity, title: Thành phố cư trú, description: Thành phố cư trú của bệnh nhân.}
+      - join_path: BaseProcedureEvents.BaseEncounterContexts.BaseOrganizations
+        includes: [organizationName]
+      - join_path: BaseProcedureEvents.BaseEncounterContexts.BaseProviders
+        includes: [providerName, sourceSpecialty]
+      - join_path: BaseProcedureEvents.BaseEncounterContexts.BaseEncounterTypes
+        includes: [encounterClass, encounterTypeName, inpatientOutpatientGroup]

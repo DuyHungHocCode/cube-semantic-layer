@@ -1,0 +1,21 @@
+views:
+  - name: HospitalPerformance
+    description: Hiệu suất encounter của cơ sở y tế theo volume, patient reach, LOS và chi phí lượt khám.
+    meta:
+      ai_context: >
+        Organization là cơ sở gắn trực tiếp với encounter và encounterStartAt là time dimension mặc định.
+        View không có bed occupancy, department hoặc readmission metrics trong Phase 1.
+    cubes:
+      - join_path: BaseEncounters
+        includes: [encounterCount, uniqueEncounterPatients, encountersPerPatient, inpatientEncounterCount, outpatientEncounterCount, emergencyEncounterCount, averageEncounterDurationMinutes, averageLengthOfStayDays, totalEncounterClaimCost, totalEncounterPayerCoverage, totalEncounterOutOfPocket, averageEncounterClaimCost, encounterCoverageRate, encounterStartAt, ageGroupAtEncounter]
+      - join_path: BaseEncounters.BaseOrganizations
+        includes: [organizationName, facilityType]
+      - join_path: BaseEncounters.BaseOrganizations.BaseOrganizationGeographies
+        includes:
+          - {name: state, alias: organizationState, title: Bang của cơ sở, description: Bang của cơ sở.}
+          - {name: city, alias: organizationCity, title: Thành phố của cơ sở, description: Thành phố của cơ sở.}
+          - {name: postalCode, alias: organizationPostalCode, title: Mã bưu điện của cơ sở, description: Mã bưu điện của cơ sở.}
+      - join_path: BaseEncounters.BaseEncounterTypes
+        includes: [encounterClass, encounterTypeName, inpatientOutpatientGroup, isInpatient, isEmergency]
+      - join_path: BaseEncounters.BaseProviders
+        includes: [providerName, sourceSpecialty]

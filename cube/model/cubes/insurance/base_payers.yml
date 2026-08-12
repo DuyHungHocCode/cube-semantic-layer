@@ -1,0 +1,27 @@
+cubes:
+  - name: BasePayers
+    sql_table: product.dim_bao_hiem
+    public: false
+    description: Đơn vị bảo hiểm ở grain một dòng cho một payer Synthea.
+    dimensions:
+      - name: payerKey
+        sql: bao_hiem_sk
+        type: number
+        primary_key: true
+        public: false
+        description: Khóa payer.
+      - name: payerName
+        title: Tên đơn vị bảo hiểm
+        sql: ten_bao_hiem
+        type: string
+        description: Tên đơn vị bảo hiểm.
+      - name: payerType
+        title: Loại bảo hiểm
+        sql: loai_bh
+        type: string
+        description: Loại bảo hiểm.
+      - name: headquartersState
+        title: Bang trụ sở payer
+        sql: bang_tru_so
+        type: string
+        description: Bang trụ sở payer.
